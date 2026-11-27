@@ -70,7 +70,7 @@ public final class CarbonAccounting {
                     || !(spec.hasPowerModel() || spec.hasFrequencyTiers())
                     || spec.getCarbonIntensityGramsPerKWh() == null) {
                 throw new IllegalArgumentException("Intensity carbon model requires powered VMs with declared"
-                        + " carbonIntensityGramsPerKWh on every VM; VM " + vmId + " violates this (BAT-C1)");
+                        + " carbonIntensityGramsPerKWh on every VM; VM " + vmId + " violates this");
             }
             double grams = entry.getValue().doubleValue()
                     / 3.6e6
@@ -175,7 +175,7 @@ public final class CarbonAccounting {
         double idleSum = 0.0;
         for (PlatformProfile.VmSpec spec : profile.getVms()) {
             if (!spec.hasPowerModel()) {
-                throw new IllegalArgumentException("Budget carbon model requires powered VMs (BAT-C1)");
+                throw new IllegalArgumentException("Budget carbon model requires powered VMs");
             }
             idleSum += spec.getIdlePowerWatts();
         }

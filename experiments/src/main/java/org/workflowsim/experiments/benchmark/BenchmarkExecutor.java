@@ -585,7 +585,7 @@ public final class BenchmarkExecutor {
     private static PlatformProfile rebuildCarbon(
             PlatformProfile powered, Double carbonIntensity, boolean carbonWindows) {
         if (carbonIntensity != null && carbonWindows) {
-            throw new IllegalStateException("rebuildCarbon carries one carbon model per profile (BAT-C1)");
+            throw new IllegalStateException("rebuildCarbon carries one carbon model per profile");
         }
         for (PlatformProfile.VmSpec vm : powered.getVms()) {
             if (vm.getCarbonIntensityGramsPerKWh() != null) {
@@ -689,7 +689,7 @@ public final class BenchmarkExecutor {
             }
             if (report.getCarbonAccounting() == null) {
 
-                throw new IllegalStateException("Carbon benchmark cell declared no carbon accounting (BAT-C1)");
+                throw new IllegalStateException("Carbon benchmark cell declared no carbon accounting");
             }
             ExperimentEvidenceContext context = ExperimentEvidenceContext.builder(PROTOCOL)
                     .artifact("org.workflowsim", "benchmark", "1.0")

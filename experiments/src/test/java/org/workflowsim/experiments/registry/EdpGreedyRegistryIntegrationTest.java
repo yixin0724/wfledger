@@ -74,7 +74,7 @@ class EdpGreedyRegistryIntegrationTest {
                                 == provider.declaration().isDvfsAware()
                         && provider.declaration().isFrequencyTiersRequired(),
                 "frequencyTiersRequired ⇒ dvfsAware lattice");
-        assertTrue(provider.declaration().isEnergyAware(), "powerModelRequired ⇒ energyAware lattice (BAT-E3)");
+        assertTrue(provider.declaration().isEnergyAware(), "powerModelRequired ⇒ energyAware lattice");
 
         IllegalArgumentException unpowered = assertThrows(
                 IllegalArgumentException.class,

@@ -832,7 +832,7 @@ def inspect_manifest(path, audit, historical=False, input_roots=(), cache=None):
         if vm_intensities and carbon_windows:
 
             raise CheckError("Both carbon models declared (per-VM carbonIntensityGramsPerKWh AND"
-                             " carbonWindows) — the two accountings are mutually exclusive by contract (BAT-C1)")
+                             " carbonWindows) — the two accountings are mutually exclusive by contract")
         carbon_doc = doc.get("carbonMetrics")
         if not vm_intensities and not carbon_windows:
 
@@ -845,11 +845,11 @@ def inspect_manifest(path, audit, historical=False, input_roots=(), cache=None):
             half_declared = [vmid for vmid in vms if vmid not in vm_intensities]
             if unpowered or half_declared:
                 raise CheckError("Intensity carbon model requires powered VMs with declared"
-                                 " carbonIntensityGramsPerKWh on every VM (BAT-C1); unpowered VMs: "
+                                 " carbonIntensityGramsPerKWh on every VM; unpowered VMs: "
                                  + str(unpowered) + "; VMs missing the intensity: " + str(half_declared))
             if carbon_doc is None:
                 raise CheckError("platform carbon intensity declarations require a carbonMetrics"
-                                 " section (BAT-C2 declared->required)")
+                                 " section")
             expected_vm_grams = {}
             total_grams = 0.0
             for vmid, intensity in vm_intensities.items():
@@ -869,10 +869,10 @@ def inspect_manifest(path, audit, historical=False, input_roots=(), cache=None):
             if not powered:
                 raise CheckError("carbonWindows declarations require platform power fields"
                                  " (idlePowerWatts/maxPowerWatts); the fleet-power curve cannot be"
-                                 " built on an unpowered profile (BAT-C1)")
+                                 " built on an unpowered profile")
             if carbon_doc is None:
                 raise CheckError("platform carbonWindows declarations require a carbonMetrics"
-                                 " section (BAT-C2 declared->required)")
+                                 " section")
             idle_sum = 0.0
             planning_algorithm = config.get("planningAlgorithm")
             cawosched = planning_algorithm in ("CAWOSCHED_SLACK", "CAWOSCHED_PRESSURE")

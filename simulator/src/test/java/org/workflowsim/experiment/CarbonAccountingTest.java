@@ -100,7 +100,7 @@ class CarbonAccountingTest {
         IllegalArgumentException rejection = assertThrows(
                 IllegalArgumentException.class,
                 () -> run(false, 380.0, null),
-                "unpowered + declared intensity must fail-fast (BAT-C1)");
+                "unpowered + declared intensity must fail-fast");
         assertTrue(
                 rejection.getMessage().contains("carbonIntensityGramsPerKWh"),
                 "rejection must cite the field: " + rejection.getMessage());

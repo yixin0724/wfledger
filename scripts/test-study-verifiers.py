@@ -1011,7 +1011,7 @@ class CarbonDimensionAuditTests(unittest.TestCase):
             bundle.write_text(json.dumps(manifest), encoding="utf-8")
             report = self.audit_status(bundle, "carbon-missing")
             self.assertEqual("FAIL", report["status"],
-                             "intensity declarations without carbonMetrics must fail (BAT-C2 declared→required)")
+                             "intensity declarations without carbonMetrics must fail")
             self.assertTrue(any("carbonMetrics" in str(i) for i in report["issues"]),
                             "failure must cite the carbonMetrics section: " + json.dumps(report["issues"][:3]))
 

@@ -615,7 +615,7 @@ public final class WorkbenchConfig {
                     + carbonIntensityGramsPerKWh
                     + ") requires a powered platform: declare platform.idlePowerWatts/maxPowerWatts,"
                     + " platform.frequencyTiers, or powered platform.vmProfiles — carbon multiplies the energy"
-                    + " chain and an unpowered profile makes the accounting vacuous (BAT-C3)");
+                    + " chain and an unpowered profile makes the accounting vacuous");
         }
         PlatformProfile.CostSpec costs = new PlatformProfile.CostSpec(cpuCostPerSecond, 0, 0, 0);
         PlatformProfile.Builder result = PlatformProfile.builder("workbench-platform")

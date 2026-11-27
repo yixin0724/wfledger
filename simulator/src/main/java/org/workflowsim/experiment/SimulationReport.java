@@ -107,7 +107,7 @@ public final class SimulationReport {
             if (platform.getCarbonWindows() != null
                     && !platform.getCarbonWindows().isEmpty()) {
                 throw new IllegalArgumentException("Both carbon models declared (per-VM intensity AND carbonWindows) —"
-                        + " the two accountings are mutually exclusive by contract (BAT-C1)");
+                        + " the two accountings are mutually exclusive by contract");
             }
             this.carbonAccounting = CarbonAccounting.intensityModel(platform, this.energyAccounting, makespan);
         } else if (platform.getCarbonWindows() != null
