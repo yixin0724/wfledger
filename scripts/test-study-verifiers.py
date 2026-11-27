@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from fractions import Fraction
+import math
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -317,6 +318,19 @@ class IndependentAuditorTests(unittest.TestCase):
         self.assertEqual(Fraction(1, 32), statistics.exact_sign_test(6, 0))
         self.assertEqual(Fraction(1), statistics.exact_sign_test(3, 3))
         self.assertIsNone(statistics.exact_sign_test(0, 0))
+
+    def test_exact_signed_rank_matches_hand_derivations(self):
+        self.assertEqual(Fraction(1, 16), statistics.exact_signed_rank_test([1, 2, 3, 4, 5]))
+        self.assertEqual(Fraction(3, 8), statistics.exact_signed_rank_test([1, 1, 2, -3, 4]))
+        self.assertEqual(Fraction(1, 32), statistics.exact_signed_rank_test([1] * 6))
+        twenty_eight = [-r if r in (28, 27, 26, 25, 11) else r for r in range(1, 29)]
+        p = statistics.exact_signed_rank_test(twenty_eight)
+        self.assertAlmostEqual(0.05049888789653778, float(p), places=15)
+        self.assertGreater(p, Fraction(1, 20))
+        tied = [-1] * 8 + [1] * 22
+        expected = 2 * sum(Fraction(math.comb(30, k), 2 ** 30) for k in range(9))
+        self.assertEqual(expected, statistics.exact_signed_rank_test(tied))
+        self.assertIsNone(statistics.exact_signed_rank_test([0.0, 0.0, 3.0]))
         rows = [{"pExact": p} for p in (Fraction(2, 100), Fraction(1, 100), Fraction(4, 100))]
         statistics.holm(rows)
         self.assertEqual([Fraction(4, 100), Fraction(3, 100), Fraction(4, 100)], [r["holmExact"] for r in rows])

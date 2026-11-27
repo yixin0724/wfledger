@@ -23,6 +23,35 @@ def exact_sign_test(wins, losses):
     return min(Fraction(1), 2 * sum((Fraction(math.comb(n, k), 2 ** n)
                                    for k in range(min(wins, losses) + 1)), Fraction(0)))
 
+def average_ranks(values):
+    order = sorted(range(len(values)), key=lambda i: values[i])
+    ranks = [Fraction(0)] * len(values)
+    start = 0
+    while start < len(order):
+        end = start + 1
+        while end < len(order) and values[order[end]] == values[order[start]]:
+            end += 1
+        for k in range(start, end):
+            ranks[order[k]] = Fraction(start + end + 1, 2)
+        start = end
+    return ranks
+
+def exact_signed_rank_test(differences):
+    nonzero = [d for d in differences if d != 0]
+    if len(nonzero) < 2:
+        return None
+    doubled = [int(2 * r) for r in average_ranks([abs(d) for d in nonzero])]
+    total = sum(doubled)
+    positive = sum(r for r, d in zip(doubled, nonzero) if d > 0)
+    observed = min(positive, total - positive)
+    counts = [0] * (total + 1)
+    counts[0] = 1
+    for r in doubled:
+        for s in range(total, r - 1, -1):
+            counts[s] += counts[s - r]
+    tail = sum(c for s, c in enumerate(counts) if min(s, total - s) <= observed)
+    return min(Fraction(1), Fraction(tail, 2 ** len(nonzero)))
+
 def holm(family):
     previous = Fraction(0)
     for rank, row in enumerate(sorted((r for r in family if r["pExact"] is not None), key=lambda r: r["pExact"])):
