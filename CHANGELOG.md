@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+### Statistics
+
+- The paired Wilcoxon test is exact up to 1000 non-zero pairs. Above 25 pairs it used to call
+  Commons Math's normal approximation, whose continuity correction goes the wrong way and which
+  ignores ties; its p-values were too small and could flip a verdict at 0.05.
+
+### Algorithms
+
+- CaWoSched lowers the green budget of every interval a placed task runs in, for all 16 variants.
+  The `CAWOSCHED_SLACK` and `CAWOSCHED_PRESSURE` labels never did, so every task chased the same
+  green window.
+- NACO's genetic operators keep the task order they produce instead of re-sorting each chromosome
+  by task ID, and data volumes are in MB to match speeds in MB/s (they were 8 times too large).
+- `CARBON_WINDOW_DEFER` dispatches strict FCFS in ready-queue order, as documented.
+
+### Simulation model
+
+- The carbon budget charges each running Job its own VM's dynamic power, not the first VM's.
+- Under LOCAL storage with fixed endpoints, the declared source bandwidth limits external reads.
+
+### Inputs
+
+- WfFormat files that repeat a file in a task's input or output list, list a file as both, or
+  have execution records for unknown tasks are rejected.
+
 ## 1.0.0
 
 First public release of WfLedger.
