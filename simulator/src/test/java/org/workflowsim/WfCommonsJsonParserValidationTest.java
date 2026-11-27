@@ -1,6 +1,7 @@
 package org.workflowsim;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -123,6 +124,40 @@ class WfCommonsJsonParserValidationTest {
                 "[{\"id\":\"a\",\"inputFiles\":[\"f\"]}]",
                 "[{\"id\":\"f\",\"sizeInBytes\":100},{\"id\":\"f\",\"sizeInBytes\":100}]",
                 "[{\"id\":\"a\",\"runtimeInSeconds\":1},{\"id\":\"a\",\"runtimeInSeconds\":1}]"));
+    }
+
+    @Test
+    void rejectsTaskFileListsThatWouldMiscountData() throws Exception {
+        WorkflowValidationException repeatedInput = assertThrows(
+                WorkflowValidationException.class,
+                () -> parse(document(
+                        "[{\"id\":\"a\",\"inputFiles\":[\"f\",\"f\"]}]",
+                        "[{\"id\":\"f\",\"sizeInBytes\":100}]",
+                        "[{\"id\":\"a\",\"runtimeInSeconds\":1}]")));
+        assertTrue(repeatedInput.getMessage().contains("a")
+                && repeatedInput.getMessage().contains("f"));
+
+        assertThrows(
+                WorkflowValidationException.class,
+                () -> parse(document(
+                        "[{\"id\":\"a\",\"outputFiles\":[\"g\",\"g\"]}]",
+                        "[{\"id\":\"g\",\"sizeInBytes\":100}]",
+                        "[{\"id\":\"a\",\"runtimeInSeconds\":1}]")));
+
+        assertThrows(
+                WorkflowValidationException.class,
+                () -> parse(document(
+                        "[{\"id\":\"a\",\"inputFiles\":[\"f\"],\"outputFiles\":[\"f\"]}]",
+                        "[{\"id\":\"f\",\"sizeInBytes\":100}]",
+                        "[{\"id\":\"a\",\"runtimeInSeconds\":1}]")));
+
+        WorkflowValidationException unknownExecution = assertThrows(
+                WorkflowValidationException.class,
+                () -> parse(document(
+                        "[{\"id\":\"a\"}]",
+                        "[]",
+                        "[{\"id\":\"a\",\"runtimeInSeconds\":1},{\"id\":\"ghost\",\"runtimeInSeconds\":5}]")));
+        assertTrue(unknownExecution.getMessage().contains("ghost"));
     }
 
     @Test

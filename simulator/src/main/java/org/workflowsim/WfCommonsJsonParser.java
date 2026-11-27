@@ -78,6 +78,7 @@ public final class WfCommonsJsonParser {
         Map<String, Double> fileSizes = indexFileSizes(instance.workflow.specification.files);
         Map<String, Double> runtimes = indexRuntimes(instance.workflow.execution.tasks);
         Map<String, SpecTask> specTasks = indexSpecTasks(instance.workflow.specification.tasks);
+        requireExecutionTasksAreSpecified(runtimes, specTasks);
         Map<String, Task> tasksByWfCommonsId = new LinkedHashMap<>();
         Map<String, FileItem> fileItemsByNameAndType = new HashMap<>();
 
@@ -128,6 +129,7 @@ public final class WfCommonsJsonParser {
         task.setType(specTask.name == null ? "" : specTask.name);
         task.setUserId(userId);
 
+        requireDistinctTaskFiles(specTask);
         List<FileItem> taskFiles = new ArrayList<>();
         addFiles(
                 taskFiles,
@@ -217,6 +219,41 @@ public final class WfCommonsJsonParser {
             }
         }
         return runtimes;
+    }
+
+    private static void requireExecutionTasksAreSpecified(
+            Map<String, Double> runtimes, Map<String, SpecTask> specTasks) {
+        for (String executionTaskId : runtimes.keySet()) {
+            if (!specTasks.containsKey(executionTaskId)) {
+                throw new WorkflowValidationException(
+                        "WfCommons execution task " + executionTaskId + " has no specification task");
+            }
+        }
+    }
+
+    private static void requireDistinctTaskFiles(SpecTask task) {
+        java.util.Set<String> inputs = distinctFiles(task.id, task.inputFiles, "inputFiles");
+        java.util.Set<String> outputs = distinctFiles(task.id, task.outputFiles, "outputFiles");
+        for (String input : inputs) {
+            if (outputs.contains(input)) {
+                throw new WorkflowValidationException(
+                        "WfCommons task " + task.id + " lists file " + input + " as both input and output");
+            }
+        }
+    }
+
+    private static java.util.Set<String> distinctFiles(String taskId, List<String> files, String field) {
+        java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+        if (files == null) {
+            return seen;
+        }
+        for (String file : files) {
+            if (file != null && file.length() > 0 && !seen.add(file)) {
+                throw new WorkflowValidationException(
+                        "WfCommons task " + taskId + " repeats file " + file + " in " + field);
+            }
+        }
+        return seen;
     }
 
     private static Map<String, SpecTask> indexSpecTasks(List<SpecTask> tasks) {

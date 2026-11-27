@@ -166,9 +166,9 @@ The main fields of the nested WfFormat 1.5/1.6 structure are listed below; the p
 | `schemaVersion` | `1.5` or `1.6`; other versions are rejected explicitly |
 | `workflow.specification.tasks[].id/name` | internal Task identity and type |
 | `parents` / `children` | dependencies must agree on both sides; missing endpoints, one-sided relations, and cycles are rejected |
-| `inputFiles` / `outputFiles` | must reference declared files |
+| `inputFiles` / `outputFiles` | must reference declared files; a file may appear once per list, and not in both lists of the same Task |
 | `workflow.specification.files[].id/sizeInBytes` | file keys and finite non-negative byte sizes; the project's pre-existing fractional-byte input contract is retained as a documented extension to the official integer type |
-| `workflow.execution.tasks[].id/runtimeInSeconds` | every specification Task must carry a runtime |
+| `workflow.execution.tasks[].id/runtimeInSeconds` | every specification Task must carry a runtime, and every execution record must name a specification Task |
 
 The four WfInstances inputs shipped with the repository have fixed identities; their small end-to-end checks are maintained by the [input matrix definition](<../experiments/src/main/java/org/workflowsim/experiments/reference/p7/P7WfInstancesPilotMatrix.java>) and the [matrix test](<../experiments/src/test/java/org/workflowsim/experiments/reference/p7/P7WfInstancesPilotMatrixTest.java>); this is not a replay of the source-platform timeline.
 
