@@ -892,19 +892,19 @@ public class WorkflowDatacenter extends Datacenter {
                 return 0.0;
             }
             double endpointBandwidth;
+            if (getName().equals(site)) {
+                continue;
+            }
             if (Parameters.SOURCE.equals(site)) {
                 endpointBandwidth =
                         Math.min(dataMovementModel.getSourceEndpointBandwidthMbPerSecond(), destinationVm.getBw());
-            } else if (getName().equals(site)) {
-                endpointBandwidth = Math.min(sharedStorageTransferRate(), destinationVm.getBw());
             } else {
                 int sourceVmId;
                 try {
                     sourceVmId = Integer.parseInt(site);
                 } catch (NumberFormatException exception) {
                     throw new IllegalStateException(
-                            "Replica site '" + site + "' is neither the source, shared endpoint, nor a VM identifier",
-                            exception);
+                            "Replica site '" + site + "' is neither the source nor a VM identifier", exception);
                 }
                 Vm sourceVm = requiredVm(sourceVmId, userId, "fixed local stage-in source");
                 endpointBandwidth = Math.min(sourceVm.getBw(), destinationVm.getBw());
