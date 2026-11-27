@@ -233,7 +233,8 @@ REGISTRY = [
         name="Exact Wilcoxon reverts to the Commons Math 3.2 rank-sum path that discards ties",
         file="simulator/src/main/java/org/workflowsim/experiment/PairedWilcoxonSignificance.java",
         old="            pValue = exactTwoSidedPValue(pairedBaseline, pairedCandidate);",
-        new="            pValue = new WilcoxonSignedRankTest().wilcoxonSignedRankTest(pairedBaseline, pairedCandidate, true);",
+        new="            pValue = new org.apache.commons.math3.stat.inference.WilcoxonSignedRankTest()\n"
+            "                    .wilcoxonSignedRankTest(pairedBaseline, pairedCandidate, true);",
         killers="PairedWilcoxonExternalReferenceTest"),
     dict(
         id="M29",
