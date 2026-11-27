@@ -36,7 +36,12 @@ class SessionResetMatrixTest {
             "org.workflowsim.utils.SimulationRandom",
             "org.workflowsim.utils.DistributionGenerator",
             "org.workflowsim.utils.SimulationSession",
-            "org.cloudbus.cloudsim.Consts");
+            "org.cloudbus.cloudsim.Consts",
+            "org.workflowsim.utils.CrchRegistry",
+            "org.workflowsim.utils.DvfsSlackRegistry",
+            "org.workflowsim.utils.EbpsmRegistry",
+            "org.workflowsim.utils.ReshiRegistry",
+            "org.workflowsim.failure.FailureGenerator");
 
     private static final List<String> VIRGIN_FENCE = Arrays.asList(
             "org.cloudbus.cloudsim.NetworkTopology.*",
@@ -120,10 +125,14 @@ class SessionResetMatrixTest {
         for (String className : AUDIT_CLASSES) {
             Class<?> type = Class.forName(className);
             for (Field field : type.getDeclaredFields()) {
-                if (!Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) {
+                if (!Modifier.isStatic(field.getModifiers())) {
                     continue;
                 }
-
+                if (Modifier.isFinal(field.getModifiers())
+                        && !java.util.Map.class.isAssignableFrom(field.getType())
+                        && !java.util.Collection.class.isAssignableFrom(field.getType())) {
+                    continue;
+                }
                 if (field.isSynthetic() || field.getName().startsWith("$")) {
                     continue;
                 }
