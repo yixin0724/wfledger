@@ -935,26 +935,27 @@ def inspect_manifest(path, audit, historical=False, input_roots=(), cache=None):
                     if prev < cawosched_horizon:
                         segments.append((prev, cawosched_horizon, idle_sum + active))
                 else:
-
-                    first_idle, first_peak = next(iter(vm_power.values()))
-                    dynamic_per_vm = first_peak - first_idle
                     fleet = {}
                     for job in computes:
                         a = number(job["startTime"], "job start", nonnegative=True)
                         b = number(job["finishTime"], "job finish", nonnegative=True)
                         if b > a:
-                            fleet[a] = fleet.get(a, 0) + 1
-                            fleet[b] = fleet.get(b, 0) - 1
+                            vmid = integer(job["vmId"], "job vmId", True)
+                            if vmid not in vm_power:
+                                raise CheckError("compute Job ran on undeclared VM %d" % vmid)
+                            idle, peak = vm_power[vmid]
+                            fleet[a] = fleet.get(a, 0.0) + (peak - idle)
+                            fleet[b] = fleet.get(b, 0.0) - (peak - idle)
                     segments = []
-                    concurrent = 0
+                    active = 0.0
                     prev = 0.0
                     for t in sorted(fleet):
                         if t > prev:
-                            segments.append((prev, t, idle_sum + concurrent * dynamic_per_vm))
-                        concurrent += fleet[t]
+                            segments.append((prev, t, idle_sum + active))
+                        active += fleet[t]
                         prev = t
                     if prev < end:
-                        segments.append((prev, end, idle_sum + concurrent * dynamic_per_vm))
+                        segments.append((prev, end, idle_sum + active))
             per_window_excess = []
             total_excess = 0.0
             for wstart, wend, green in carbon_windows:

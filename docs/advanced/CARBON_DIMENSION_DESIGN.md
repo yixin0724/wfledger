@@ -93,13 +93,11 @@ be sorted and non-overlapping. They define the accounting horizon rather than a 
 cover the entire simulation: outside the declared windows is not included in the excess
 integral; time after the last window contributes no excess.
 
-The report has one deliberately label-specific compatibility rule. For `CAWOSCHED_SLACK` and
-`CAWOSCHED_PRESSURE` on flat-power fleets, the budget integral uses the full configured deadline
-horizon and each active Job's own VM dynamic delta `P_max(vm) − P_idle(vm)`, matching the timed
-planner's deadline and heterogeneous-processor inputs. Other planning labels retain the historical
-report convention: the simulation-end/makespan horizon and the first VM's dynamic delta for every
-active VM. The tiered per-tier budget branch is unchanged. Consequently, a CaWoSched plan and its
-report use the same horizon and power law without changing historical non-CaWoSched evidence.
+Every compute Job contributes its own VM's dynamic delta `P_max(vm) − P_idle(vm)` while it runs, so
+heterogeneous fleets are charged per processor as in the paper's `Σ_p P_idle^p + P_work^p·[p busy]`.
+The horizon depends on the planning label: `CAWOSCHED_SLACK` and `CAWOSCHED_PRESSURE` integrate to
+the configured deadline, matching the timed planner, and every other label integrates to the
+simulation end (makespan). Tiered fleets use the per-tier branch.
 
 ### 2.2 Manifest and audit
 

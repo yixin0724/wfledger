@@ -85,7 +85,7 @@ public final class CarbonAccounting {
     public static CarbonAccounting budgetModel(SimulationReport report, PlatformProfile profile) {
         List<PlatformProfile.CarbonWindow> windows = profile.getCarbonWindows();
         if (windows == null || windows.isEmpty()) {
-            throw new IllegalArgumentException("Budget carbon model requires declared carbonWindows (BAT-C1)");
+            throw new IllegalArgumentException("Budget carbon model requires declared carbonWindows");
         }
         double makespan = report.getMakespan();
 
@@ -105,21 +105,14 @@ public final class CarbonAccounting {
             return budgetModelCaWoSchedFlat(report, profile, windows);
         }
         double idleSum = 0.0;
-        double dynamicPerVm = 0.0;
-        boolean firstVm = true;
         for (PlatformProfile.VmSpec spec : profile.getVms()) {
             if (!spec.hasPowerModel()) {
-                throw new IllegalArgumentException("Budget carbon model requires powered VMs (BAT-C1)");
+                throw new IllegalArgumentException("Budget carbon model requires powered VMs");
             }
             idleSum += spec.getIdlePowerWatts();
-
-            if (firstVm) {
-                dynamicPerVm = spec.getMaxPowerWatts() - spec.getIdlePowerWatts();
-                firstVm = false;
-            }
         }
 
-        TreeMap<Double, Integer> ends = new TreeMap<Double, Integer>();
+        TreeMap<Double, Double> ends = new TreeMap<Double, Double>();
         for (SimulationReport.JobOutcome job : report.getJobs()) {
             if (job.getClassType() != 2) {
                 continue;
@@ -127,24 +120,30 @@ public final class CarbonAccounting {
             double a = job.getStartTime();
             double b = job.getFinishTime();
             if (b > a) {
-                bump(ends, a, 1);
-                bump(ends, b, -1);
+                PlatformProfile.VmSpec spec = vmSpec(profile, job.getVmId());
+                if (spec == null) {
+                    throw new IllegalArgumentException("Compute Job ran on undeclared VM " + job.getVmId()
+                            + ": the fleet-power curve cannot be built");
+                }
+                double dynamic = spec.getMaxPowerWatts() - spec.getIdlePowerWatts();
+                bumpDouble(ends, a, dynamic);
+                bumpDouble(ends, b, -dynamic);
             }
         }
 
         List<double[]> segments = new ArrayList<double[]>();
-        double concurrent = 0.0;
+        double active = 0.0;
         double prev = 0.0;
-        for (Map.Entry<Double, Integer> e : ends.entrySet()) {
+        for (Map.Entry<Double, Double> e : ends.entrySet()) {
             double t = e.getKey().doubleValue();
             if (t > prev) {
-                segments.add(new double[] {prev, t, idleSum + concurrent * dynamicPerVm});
+                segments.add(new double[] {prev, t, idleSum + active});
             }
-            concurrent += e.getValue().intValue();
+            active += e.getValue().doubleValue();
             prev = t;
         }
         if (prev < makespan) {
-            segments.add(new double[] {prev, makespan, idleSum + concurrent * dynamicPerVm});
+            segments.add(new double[] {prev, makespan, idleSum + active});
         }
 
         Map<Integer, Double> windowExcess = new LinkedHashMap<Integer, Double>();

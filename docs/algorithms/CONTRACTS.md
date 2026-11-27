@@ -164,10 +164,9 @@ activity count; the three-task cap remains specific to heuristic R refinement. T
 `CAWOSCHED_PRESSURE` labels use the same SHARED HEFT base and enable absolute planned starts via
 `StaticSchedulePlan.withStartTimeEnforcement()` and the deferral-aware `StaticSchedulingAlgorithm`;
 other planners keep their previous order-only behavior. On flat-power fleets, the two CAWOSCHED
-labels' `SimulationReport` budget accounting mirrors the timed objective: it integrates to the full
-configured deadline and folds each active Job by its own VM's `P_max − P_idle`. Other planning labels
-retain the legacy report convention (simulation-end horizon and first-VM dynamic delta), and the
-separate tiered per-tier branch is unchanged.
+labels' `SimulationReport` budget accounting integrates to the full configured deadline, mirroring
+the timed objective; other planning labels integrate to the simulation end. Every label folds each
+active Job by its own VM's `P_max − P_idle`, and tiered fleets use the per-tier branch.
 
 ### Independent Tasks and Mapping-Only Objectives
 

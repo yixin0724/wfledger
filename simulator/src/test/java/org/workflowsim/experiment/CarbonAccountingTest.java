@@ -479,11 +479,11 @@ class CarbonAccountingTest {
     }
 
     @Test
-    void nonCaWoSchedBudgetPreservesFirstVmAndMakespanLaw() throws Exception {
+    void nonCaWoSchedBudgetChargesEachJobItsOwnVmDynamicPower() throws Exception {
         SimulationReport report = runCaWoSchedFlatBudget(PlanningAlgorithm.SHARED_STORAGE_HEFT);
         assertJobWindow(report, 1, 1, 0.21, 1.21);
         assertJobWindow(report, 2, 0, 0.21, 2.21);
-        double expected = 30.0 * report.getMakespan() + 100.0 * 1.0 + 100.0 * 2.0;
+        double expected = 30.0 * report.getMakespan() + 200.0 * 1.0 + 100.0 * 2.0;
         assertEquals(expected, report.getCarbonAccounting().getTotalCarbonExcessWattSeconds(), 1.0e-9);
         assertEquals(
                 expected,

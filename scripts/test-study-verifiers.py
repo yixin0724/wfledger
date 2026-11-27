@@ -1314,16 +1314,15 @@ class CaWoSchedBudgetAuditTests(unittest.TestCase):
         report = self.audit_status(bundle, "cawosched-pressure-report")
         self.assertEqual("PASS", report["status"], json.dumps(report["issues"][:3]))
 
-    def test_non_cawosched_keeps_first_vm_and_makespan(self):
-
+    def test_non_cawosched_charges_each_job_its_own_vm_delta_over_the_makespan(self):
         bundle, doc = self.make_flat_budget("ordinary-budget", "SHARED_STORAGE_HEFT")
         doc["carbonMetrics"] = {
             "totalCarbonGrams": 0.0,
             "meanVmCarbonGrams": 0.0,
             "carbonMakespanProductGramSeconds": 0.0,
             "perVmCarbonGrams": {},
-            "totalCarbonExcessWattSeconds": 396.3,
-            "windowExcessWattSeconds": {"0": 396.3},
+            "totalCarbonExcessWattSeconds": 596.3,
+            "windowExcessWattSeconds": {"0": 596.3},
         }
         bundle.write_text(json.dumps(doc), encoding="utf-8")
         report = self.audit_status(bundle, "ordinary-budget-report")
