@@ -1,8 +1,6 @@
 package org.workflowsim.scheduling;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -32,13 +30,6 @@ public final class CarbonWindowDeferSchedulingAlgorithm extends BaseSchedulingAl
         for (Object item : getCloudletList()) {
             ready.add((Cloudlet) item);
         }
-        Collections.sort(ready, new Comparator<Cloudlet>() {
-            @Override
-            public int compare(Cloudlet left, Cloudlet right) {
-                return Integer.compare(left.getCloudletId(), right.getCloudletId());
-            }
-        });
-
         double now = CloudSim.clock();
         List<PlatformProfile.CarbonWindow> windows = Parameters.getCarbonWindows();
         if (!ready.isEmpty() && windows != null && !windows.isEmpty()) {
@@ -66,7 +57,7 @@ public final class CarbonWindowDeferSchedulingAlgorithm extends BaseSchedulingAl
                 }
             }
             if (target == null) {
-                continue;
+                return;
             }
             target.setState(WorkflowSimTags.VM_STATUS_BUSY);
             cloudlet.setVmId(target.getId());
