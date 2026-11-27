@@ -455,8 +455,11 @@ terminal is recorded at the returned clock.
 `DHEFT` follows the official WorkflowSim DHEFT planner. The complete current ready wave is
 scheduled in task-ID order before children unlocked by that wave enter the next wave. For every
 PE-compatible VM, the start is `max(availableVM, parentFinish + bytes / (1e6 * min(bw_parent,bw_vm)))`
-where the declared VM bandwidths are decimal MB/s; the direct problem API stores the converted rates
-in bytes/s. The finish adds `rawMI / vmMips` under the maintained per-PE-work convention.
+for a parent on another VM, where the declared VM bandwidths are decimal MB/s; the direct problem API
+stores the converted rates in bytes/s. Two deliberate departures from the official source: a parent
+on the same VM adds no communication time (the official code charges `bytes / bw_vm`, although the
+LOCAL runtime moves no data in that case), and byte sizes are converted to MB before dividing by MB/s
+(the official code divides raw bytes by MB/s). The finish adds `rawMI / vmMips` under the maintained per-PE-work convention.
 The earliest finisher wins with
 deterministic VM-ID tie-breaking, and duplicate parent OUTPUT declarations count once per child INPUT.
 This is a static ready-DAG subset, not a full dynamic-arrival workflow model. `DheftPlannerTest`
