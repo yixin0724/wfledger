@@ -253,8 +253,8 @@ REGISTRY = [
         id="M32",
         name="CaWoSched green-window selection degrades to ASAP",
         file="simulator/src/main/java/org/workflowsim/planning/cawosched/CaWoSchedPlanner.java",
-        old="    private double selectStart(int taskId, double earliest, double latest) {\n        double selected = earliest;\n        double bestGreen = Double.NEGATIVE_INFINITY;",
-        new="    private double selectStart(int taskId, double earliest, double latest) {\n        double selected = earliest;\n        double bestGreen = Double.POSITIVE_INFINITY;",
+        old="    private double selectStartFromIntervals(double earliest, double latest, List<Interval> intervals) {\n        double selected = earliest;\n        double bestGreen = Double.NEGATIVE_INFINITY;",
+        new="    private double selectStartFromIntervals(double earliest, double latest, List<Interval> intervals) {\n        double selected = earliest;\n        double bestGreen = Double.POSITIVE_INFINITY;",
         killers="CaWoSchedPlannerTest"),
     dict(
         id="M33",
