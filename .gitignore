@@ -24,6 +24,9 @@ output/
 # Python bytecode caches (a side effect of running the checkers locally)
 scripts/__pycache__/
 
+# Local Playwright browser download
+.pwbrowsers/
+
 # IDE
 .idea/
 *.iml

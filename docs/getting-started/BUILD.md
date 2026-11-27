@@ -144,7 +144,7 @@ The checker opens genuinely generated reports via `file://`; no server is starte
 ```bash
 npm ci --prefix scripts --ignore-scripts --no-audit --no-fund
 
-# omit this when a usable Chrome is already present; Linux CI uses install --with-deps chromium.
+# omit this when a usable Chrome is already present; Linux CI adds --with-deps.
 scripts/node_modules/.bin/playwright-core install chromium
 
 mvn -pl :workflowsim-workbench -am test-compile exec:java \
@@ -160,24 +160,22 @@ Replace the two absolute-path placeholders; the output directory must not alread
 
 The matrix covers algorithm/seed tags, multiple seeds, single-report regeneration, failure states, and large graphs, plus the network, coherent-file, bounded-storage, and online action panels. It checks run selection, VM/task filtering, dependency focus, graph truncation, the 390px layout, exact numbers, no browser errors, and no extra network or file reads; counterexample scripts confirm that these checks can actually fail. Java tests do not execute browser JavaScript and cannot replace this step.
 
-On macOS, an installed Google Chrome is preferred; otherwise Playwright Chromium is used. On any system, the browser executable can be specified via `WORKFLOWSIM_CHROME`:
+On macOS an installed Google Chrome is preferred; otherwise Playwright Chromium is used. On any
+system, `WORKFLOWSIM_CHROME` selects the browser executable:
 
 ```bash
-On macOS an installed Google Chrome is preferred; otherwise Playwright Chromium is used.
-
-**CI parity note**: headed Chrome and headless Playwright
-Chromium can make different things observable (headless rejects some `file://`
-fetches at the Fetch API level before any network event is emitted). Before
-trusting a local browser verification, run it through the SAME runtime CI uses:
-
-```bash
-HOME="$PWD/.pwhome" scripts/node_modules/.bin/playwright-core install chromium
-WORKFLOWSIM_CHROME="$PWD/.pwhome/Library/Caches/ms-playwright/chromium-1193/chrome-mac/Chromium.app/Contents/MacOS/Chromium" \
-  node scripts/verify-report.cjs <report.html>
-```
-
 WORKFLOWSIM_CHROME="/absolute/path/to/chrome" \
   node scripts/verify-report.cjs /absolute/experiment/report.html
+```
+
+Headed Chrome and headless Chromium do not observe exactly the same things: headless Chromium
+rejects some `file://` fetches inside the Fetch API before any network event is emitted. CI uses
+the Playwright Chromium pinned by the lock file, so before trusting a local result, run the check
+with that browser. `PLAYWRIGHT_BROWSERS_PATH` keeps the download inside the checkout:
+
+```bash
+PLAYWRIGHT_BROWSERS_PATH="$PWD/.pwbrowsers" scripts/node_modules/.bin/playwright-core install chromium
+PLAYWRIGHT_BROWSERS_PATH="$PWD/.pwbrowsers" node scripts/verify-report.cjs <report.html>
 ```
 
 The [report checker](<../../scripts/verify-report.cjs>) also accepts an optional screenshot argument: a screenshot file path for a single report, or a screenshot directory for the matrix. Node and the browser are used only for acceptance; they are not required for generating reports, and reading a report needs only an ordinary browser.
