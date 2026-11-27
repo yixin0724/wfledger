@@ -440,7 +440,11 @@ For every failure-enabled run (NOOP and CRCH), `WorkflowDatacenter` evaluates th
 attempt's modeled compute window `[start, finish)` is known, at submission. Arrival consumption is unchanged
 in rule: every arrival of the Task's generator scope before `start` is consumed; the first arrival in the
 half-open window is consumed and is the failure instant `f`; later arrivals stay unconsumed. Samples are
-consumed in compute-start order. A failing
+consumed in Job submission order. Under the per-VM scopes (`FAILURE_VM`, `FAILURE_VM_JOB`) a space-shared
+VM runs one attempt at a time, so this equals compute-start order. Under the shared scopes (`FAILURE_ALL`,
+`FAILURE_JOB`) a Job submitted earlier but starting its compute later, after a longer input read, consumes
+and discards arrivals that fall inside another Job's earlier compute window; use a per-VM scope when that
+matters. A failing
 attempt's executable length is cut to its stage-in MI plus `ceil((f − start)·mips)` compute MI, so the
 space-shared scheduler frees the VM at `f` (at most `1/mips` later, the existing whole-MI granularity, and
 never before the kernel completion guard) and the Job returns FAILED there. Busy time, energy and the CPU
