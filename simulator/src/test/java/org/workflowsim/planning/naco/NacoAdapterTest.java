@@ -18,7 +18,7 @@ import org.workflowsim.utils.Parameters.FileType;
 class NacoAdapterTest {
 
     @Test
-    void convertsBytesToMegabitsAndExcludesParentProducedInputFromDiskRead() {
+    void convertsBytesToMegabytesAndExcludesParentProducedInputFromDiskRead() {
         Task parent = task(2, 1L, 1);
         Task child = task(1, 1L, 1);
         connect(parent, child);
@@ -30,16 +30,16 @@ class NacoAdapterTest {
 
         NacoDncProblem problem = NacoAdapter.toProblem(Arrays.asList(parent, child), vms, platform);
 
-        assertEquals(16.0, problem.getTask(1).getInputBits(), 1.0e-9);
-        assertEquals(8.0, problem.getTask(2).getEdgeBitsByChild().get(1), 1.0e-9);
+        assertEquals(2.0, problem.getTask(1).getInputMegabytes(), 1.0e-9);
+        assertEquals(1.0, problem.getTask(2).getEdgeMegabytesByChild().get(1), 1.0e-9);
         assertEquals(100.0, problem.getNetworkSpeed(0), 1.0e-9);
         assertEquals(50.0, problem.getDiskSpeed(0), 1.0e-9);
 
         NacoSchedule schedule =
                 new NacoDncEvaluator().evaluate(Arrays.asList(new NacoGene(2, 0), new NacoGene(1, 0)), problem);
 
-        assertEquals(0.17, schedule.getTaskPlan(1).getStartSeconds(), 1.0e-9);
-        assertEquals(0.66, schedule.getTaskPlan(1).getFinishSeconds(), 1.0e-9);
+        assertEquals(0.03, schedule.getTaskPlan(1).getStartSeconds(), 1.0e-9);
+        assertEquals(0.10, schedule.getTaskPlan(1).getFinishSeconds(), 1.0e-9);
     }
 
     @Test

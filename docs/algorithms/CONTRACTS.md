@@ -197,16 +197,21 @@ uses the paper's exact physical DAG and verifies the five-to-four-unit schedulin
 ### NACO GA/HEFT + DNC
 
 `NACO_GA_HEFT` implements the NACO 2023 hybrid GA/HEFT core in the LOCAL controlled model.
-`NacoAdapter` derives raw compute duration, external-input/output megabits, parent/child edge
-megabits, VM network speed, and the declared storage rate from current WorkflowSim objects. File
-bytes are converted by `8 / 1e6`; parent-produced input is charged on its dependency edge, not
+`NacoAdapter` derives raw compute duration, external-input/output megabytes, parent/child edge
+megabytes, VM network speed, and the declared storage rate from current WorkflowSim objects. File
+bytes are divided by `1e6`, matching the paper's data(i,j) in MB over speeds in MB/s and the
+platform's decimal MB/s bandwidth and storage rates; parent-produced input is charged on its dependency edge, not
 again as external disk-read input. Compute coordinates and GA VM choices include only PE-compatible
 VMs. Task PE count constrains placement but does not divide per-PE MI again: duration remains
 `rawMI / vmMips`. `NacoDncEvaluator` computes `diskRead + communication + compute + diskWrite` after the earliest
 feasible start, preserving parent completion and per-VM availability. HEFT ranks are evaluated in
 reverse graph-topological order, not numeric Task-ID order. The GA uses a HEFT elite seed,
-topological chromosomes, GPX crossover, dependency-bounded mutation, tournament selection, and elite
-replacement under the `planning.naco.ga` named stream. Hand-derived evaluator and adapter oracles are
+topological chromosomes, GPX crossover (the first parent's prefix, then the remaining tasks in the
+second parent's order, which keeps every chromosome topological), dependency-bounded mutation,
+tournament selection, and elite replacement under the `planning.naco.ga` named stream. Operators keep
+the task order they produce; a non-topological child is an error, not something to re-sort. Placement
+appends to each VM as in the authors' artifact (`opFitOrden.cpp`), not the insertion policy the paper
+describes. Hand-derived evaluator and adapter oracles are
 in `NacoDncEvaluatorTest` and `NacoAdapterTest`; the real LOCAL integration is in
 `NacoGaHeftIntegrationTest`. This is not the full paper experiment pipeline or an
 accuracy/optimal-makespan guarantee.

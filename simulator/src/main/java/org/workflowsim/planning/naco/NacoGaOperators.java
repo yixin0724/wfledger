@@ -39,7 +39,7 @@ final class NacoGaOperators {
             Collections.sort(vms);
             result.add(new NacoGene(taskId, vms.get(random.nextInt(vms.size()))));
             done.add(taskId);
-            for (Integer child : task.getEdgeBitsByChild().keySet()) {
+            for (Integer child : task.getEdgeMegabytesByChild().keySet()) {
                 remaining.put(child, remaining.get(child) - 1);
             }
         }
@@ -73,7 +73,7 @@ final class NacoGaOperators {
             result.add(new NacoGene(gene.getTaskId(), vm));
             used.add(gene.getTaskId());
         }
-        return repairTopological(result, problem);
+        return requireTopological(result, problem);
     }
 
     static List<NacoGene> mutate(List<NacoGene> source, NacoDncProblem problem, Random random) {
@@ -90,7 +90,7 @@ final class NacoGaOperators {
             }
         }
         for (Integer child :
-                problem.getTask(gene.getTaskId()).getEdgeBitsByChild().keySet()) {
+                problem.getTask(gene.getTaskId()).getEdgeMegabytesByChild().keySet()) {
             for (int index = 0; index < result.size(); index++) {
                 if (result.get(index).getTaskId() == child) {
                     right = Math.min(right, index - 1);
@@ -100,7 +100,7 @@ final class NacoGaOperators {
         int newPosition = left >= right ? position : left + random.nextInt(right - left + 1);
         result.remove(position);
         result.add(newPosition, new NacoGene(gene.getTaskId(), randomVm(problem.getTask(gene.getTaskId()), random)));
-        return repairTopological(result, problem);
+        return requireTopological(result, problem);
     }
 
     private static int randomVm(NacoTask task, Random random) {
@@ -109,33 +109,22 @@ final class NacoGaOperators {
         return vms.get(random.nextInt(vms.size()));
     }
 
-    private static List<NacoGene> repairTopological(List<NacoGene> source, NacoDncProblem problem) {
-        Map<Integer, Integer> vmByTask = new LinkedHashMap<Integer, Integer>();
-        for (NacoGene gene : source) {
-            vmByTask.put(gene.getTaskId(), gene.getVmId());
-        }
-        List<NacoGene> result = new ArrayList<NacoGene>();
-        Set<Integer> done = new HashSet<Integer>();
-        while (result.size() < source.size()) {
-            boolean progressed = false;
-            for (NacoTask task : problem.getTasks()) {
-                if (done.contains(task.getTaskId()) || !vmByTask.containsKey(task.getTaskId())) {
-                    continue;
-                }
-                boolean ready = true;
-                for (Integer parent : task.getParentTaskIds()) {
-                    ready &= done.contains(parent);
-                }
-                if (ready) {
-                    result.add(new NacoGene(task.getTaskId(), vmByTask.get(task.getTaskId())));
-                    done.add(task.getTaskId());
-                    progressed = true;
+    private static List<NacoGene> requireTopological(List<NacoGene> chromosome, NacoDncProblem problem) {
+        Set<Integer> placed = new HashSet<Integer>();
+        for (NacoGene gene : chromosome) {
+            for (Integer parent : problem.getTask(gene.getTaskId()).getParentTaskIds()) {
+                if (!placed.contains(parent)) {
+                    throw new IllegalStateException(
+                            "NACO operator produced a non-topological chromosome at task " + gene.getTaskId());
                 }
             }
-            if (!progressed) {
-                throw new IllegalArgumentException("NACO chromosome cannot be topologically repaired");
+            if (!placed.add(gene.getTaskId())) {
+                throw new IllegalStateException("NACO operator repeated task " + gene.getTaskId());
             }
         }
-        return result;
+        if (placed.size() != problem.getTasks().size()) {
+            throw new IllegalStateException("NACO operator dropped tasks");
+        }
+        return chromosome;
     }
 }

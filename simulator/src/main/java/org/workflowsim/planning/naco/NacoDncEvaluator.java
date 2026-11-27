@@ -27,20 +27,20 @@ public final class NacoDncEvaluator {
                             "NACO chromosome is not topological at task " + task.getTaskId());
                 }
                 NacoTask parentTask = problem.getTask(parentId);
-                double edgeBits = parentTask.getEdgeBitsByChild().containsKey(task.getTaskId())
-                        ? parentTask.getEdgeBitsByChild().get(task.getTaskId())
+                double edgeMegabytes = parentTask.getEdgeMegabytesByChild().containsKey(task.getTaskId())
+                        ? parentTask.getEdgeMegabytesByChild().get(task.getTaskId())
                         : 0.0;
                 if (parent.getVmId() == gene.getVmId()) {
-                    communication += edgeBits / disk;
+                    communication += edgeMegabytes / disk;
                 } else {
                     double bandwidth = Math.min(problem.getNetworkSpeed(parent.getVmId()), network);
                     double slowest = Math.min(bandwidth, problem.getDiskSpeed(parent.getVmId()));
-                    communication += edgeBits / slowest;
+                    communication += edgeMegabytes / slowest;
                 }
                 maxParentFinish = Math.max(maxParentFinish, parent.getFinishSeconds());
             }
-            double diskRead = task.getInputBits() / disk;
-            double diskWrite = task.getOutputBits() / disk;
+            double diskRead = task.getInputMegabytes() / disk;
+            double diskWrite = task.getOutputMegabytes() / disk;
             double compute = task.getComputeSecondsByVm().get(gene.getVmId());
             double start = Math.max(available.getOrDefault(gene.getVmId(), 0.0), maxParentFinish);
             double finish = start + diskRead + communication + compute + diskWrite;
@@ -60,7 +60,8 @@ public final class NacoDncEvaluator {
         List<NacoTask> ordered = reverseTopological(problem);
         for (NacoTask task : ordered) {
             double bestChild = 0.0;
-            for (Map.Entry<Integer, Double> edge : task.getEdgeBitsByChild().entrySet()) {
+            for (Map.Entry<Integer, Double> edge :
+                    task.getEdgeMegabytesByChild().entrySet()) {
                 double childRank = ranks.get(edge.getKey());
                 bestChild = Math.max(bestChild, childRank + edge.getValue() / averageNetwork(problem));
             }
@@ -93,11 +94,12 @@ public final class NacoDncEvaluator {
         Map<Integer, Integer> remainingChildren = new LinkedHashMap<Integer, Integer>();
         Map<Integer, List<Integer>> parentsByChild = new LinkedHashMap<Integer, List<Integer>>();
         for (NacoTask task : problem.getTasks()) {
-            remainingChildren.put(task.getTaskId(), task.getEdgeBitsByChild().size());
+            remainingChildren.put(
+                    task.getTaskId(), task.getEdgeMegabytesByChild().size());
             parentsByChild.put(task.getTaskId(), new ArrayList<Integer>());
         }
         for (NacoTask task : problem.getTasks()) {
-            for (Integer childId : task.getEdgeBitsByChild().keySet()) {
+            for (Integer childId : task.getEdgeMegabytesByChild().keySet()) {
                 if (!remainingChildren.containsKey(childId)) {
                     throw new IllegalArgumentException("NACO task graph references unknown child " + childId);
                 }

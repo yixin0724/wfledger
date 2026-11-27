@@ -35,8 +35,8 @@ public final class NacoAdapter {
                 }
             }
 
-            double inputBits = 0.0;
-            double outputBits = 0.0;
+            double inputMegabytes = 0.0;
+            double outputMegabytes = 0.0;
             java.util.Set<String> parentProducedInputs = new java.util.HashSet<String>();
             for (Task parent : task.getParentList()) {
                 for (FileItem parentFile : parent.getFileList()) {
@@ -47,14 +47,14 @@ public final class NacoAdapter {
             }
             for (FileItem file : task.getFileList()) {
                 if (file.getType() == FileType.INPUT && !parentProducedInputs.contains(file.getName())) {
-                    inputBits += file.getSize() * 8.0 / 1.0e6;
+                    inputMegabytes += file.getSize() / 1.0e6;
                 } else if (file.getType() == FileType.OUTPUT) {
-                    outputBits += file.getSize() * 8.0 / 1.0e6;
+                    outputMegabytes += file.getSize() / 1.0e6;
                 }
             }
             Map<Integer, Double> edges = new LinkedHashMap<Integer, Double>();
             for (Task child : task.getChildList()) {
-                double edgeBits = 0.0;
+                double edgeMegabytes = 0.0;
                 for (FileItem parentFile : task.getFileList()) {
                     if (parentFile.getType() != FileType.OUTPUT) {
                         continue;
@@ -62,17 +62,17 @@ public final class NacoAdapter {
                     for (FileItem childFile : child.getFileList()) {
                         if (childFile.getType() == FileType.INPUT
                                 && parentFile.getName().equals(childFile.getName())) {
-                            edgeBits += parentFile.getSize() * 8.0 / 1.0e6;
+                            edgeMegabytes += parentFile.getSize() / 1.0e6;
                         }
                     }
                 }
-                edges.put(child.getCloudletId(), edgeBits);
+                edges.put(child.getCloudletId(), edgeMegabytes);
             }
             List<Integer> parents = new ArrayList<Integer>();
             for (Task parent : task.getParentList()) {
                 parents.add(parent.getCloudletId());
             }
-            converted.add(new NacoTask(task.getCloudletId(), inputBits, outputBits, compute, parents, edges));
+            converted.add(new NacoTask(task.getCloudletId(), inputMegabytes, outputMegabytes, compute, parents, edges));
         }
         return new NacoDncProblem(converted, network, disk);
     }
