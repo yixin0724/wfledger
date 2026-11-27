@@ -288,7 +288,7 @@ REGISTRY = [
         id="M37",
         name="NACO DNC removes the cross-host communication term",
         file="simulator/src/main/java/org/workflowsim/planning/naco/NacoDncEvaluator.java",
-        old="                    communication += edgeBits / slowest;",
+        old="                    communication += edgeMegabytes / slowest;",
         new="                    communication += 0.0;",
         killers="NacoDncEvaluatorTest"),
     dict(
@@ -297,7 +297,7 @@ REGISTRY = [
         file="simulator/src/main/java/org/workflowsim/planning/naco/NacoGaOperators.java",
         old="            if (index < cut) {",
         new="            if (false) {",
-        killers="NacoGaHeftOptimizerTest"),
+        killers="NacoGaHeftOptimizerTest,NacoGaOperatorsTest"),
     dict(
         id="M39",
         name="Reshi prediction error drops the non-negative runtime clamp",

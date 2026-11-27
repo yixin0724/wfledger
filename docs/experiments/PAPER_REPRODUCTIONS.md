@@ -101,11 +101,11 @@ real-cluster performance.
 | Official artifact | [iScOp-uniovi/Paper_NACO_Barredo_2023](https://github.com/iScOp-uniovi/Paper_NACO_Barredo_2023), commit [`b2f42bed2584022433dfe270612fe777ec8d1f58`](https://github.com/iScOp-uniovi/Paper_NACO_Barredo_2023/tree/b2f42bed2584022433dfe270612fe777ec8d1f58) |
 | License | [MIT for source code](https://github.com/iScOp-uniovi/Paper_NACO_Barredo_2023/blob/b2f42bed2584022433dfe270612fe777ec8d1f58/LICENSE-MIT); datasets use the separately declared ODC-By terms |
 | Platform classes | `org.workflowsim.planning.naco` DNC evaluator, `NacoGaHeftOptimizer`, `NacoGaOperators`, `NacoAdapter`, and `NacoGaHeftPlanningAlgorithm` |
-| Verification | `NacoDncEvaluatorTest`, `NacoAdapterTest`, `NacoGaHeftOptimizerTest`, and `NacoGaHeftIntegrationTest`; M37/M38 |
+| Verification | `NacoDncEvaluatorTest`, `NacoAdapterTest`, `NacoGaOperatorsTest`, `NacoGaHeftOptimizerTest`, and `NacoGaHeftIntegrationTest`; M37/M38 |
 | Status | `VERIFIED_HYBRID_CORE` for the DNC + elite GA/HEFT + GPX/mutation/replacement subset |
 
 The implementation evaluates compute, disk-read, disk-write, and cross-host communication time;
-converts file bytes to megabits with `8 / 1e6`, separates external disk-read input from parent-edge
+converts file bytes to megabytes with `1 / 1e6`, separates external disk-read input from parent-edge
 input, and restricts compute coordinates to PE-compatible VMs. Task PE count constrains placement
 but does not divide per-PE MI again; duration remains `rawMI / vmMips`. It constructs a HEFT elite seed in
 reverse graph-topological order, generates topological chromosomes with compatible VM coordinates,

@@ -98,7 +98,7 @@ The table lists all supported values of `Parameters.PlanningAlgorithm`. Except f
 | `LOCAL_PEFT` | LOCAL DAG | successor-cost OCT, zero at exits, ready-list selection, and insertion-based `EFT + OCT` |
 | `CAWOSCHED_SLACK` | SHARED DAG | SHARED HEFT mapping/order followed by slack-scored absolute-start CaWoSched planning |
 | `CAWOSCHED_PRESSURE` | SHARED DAG | SHARED HEFT mapping/order followed by pressure-scored absolute-start CaWoSched planning |
-| `NACO_GA_HEFT` | LOCAL DAG | DNC evaluation in megabit units, reverse-topological HEFT elite seed, PE-compatible GPX crossover, mutation, tournament and elite replacement |
+| `NACO_GA_HEFT` | LOCAL DAG | DNC evaluation in megabyte units, reverse-topological HEFT elite seed, PE-compatible GPX crossover, mutation, tournament and elite replacement |
 | `GREEN_HEFT` | SHARED DAG | HEFT upward rank with minimum-energy VM selection over SHARED envelopes and finish-time tie-break |
 | `MO_HEFT` | SHARED DAG | HEFT-ordered beam search keeping the K best by non-dominated sorting and crowding, SHARED envelopes, balanced makespan-energy choice |
 | `IC_PCP` | SHARED DAG | latest-data-arrival critical-parent PCP with EST/LFT, whole-path placement on one VM checked against every assigned task's LFT, SHARED bootstrap/input envelopes (no point-to-point edge time), minimum incremental path cost |
