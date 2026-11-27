@@ -85,6 +85,7 @@ canaries and documents usage and the addition policy.
 | M77 | Online Min-Min/Max-Min/MCT do not update `r_v` after an assignment | Braun et al. (2001) ready-time update step |
 | M78 | Late binding dispatches a Job that is not the first plan of its idle VM | Late binding: one first plan per idle VM |
 | M79 | Late binding dispatches a Job planned behind a busy VM | Late binding: busy-VM plans stay queued |
+| M80 | Wilcoxon normal approximation moves the continuity correction away from zero | Signed-rank approximation: correction towards zero |
 
 M7, M17, M45, and M59 are retired because their semantic axes were removed. M30 and M53 belong to
 the experiments family; all others belong to the simulator family.

@@ -160,8 +160,68 @@ class PairedWilcoxonSignificanceTest {
     }
 
     @Test
-    void largeSamplesUseTheNormalApproximation() {
+    void twentyEightPairsUseTheExactDistributionNotTheOverEagerApproximation() {
+        List<Double> baseline = new ArrayList<Double>();
+        List<Double> candidate = new ArrayList<Double>();
+        java.util.Set<Integer> negative = new java.util.HashSet<Integer>(Arrays.asList(28, 27, 26, 25, 11));
+        for (int rank = 1; rank <= 28; rank++) {
+            baseline.add(Double.valueOf(1000.0));
+            candidate.add(Double.valueOf(negative.contains(rank) ? 1000.0 - rank : 1000.0 + rank));
+        }
+        PairedWilcoxonSignificance result = PairedWilcoxonSignificance.evaluate(baseline, candidate);
 
+        assertEquals("AVAILABLE_WILCOXON_SIGNED_RANK_EXACT", result.getStatus());
+        assertEquals(28, result.getEffectiveSampleCount());
+        assertEquals(0.05049888789653778, result.getPValue().doubleValue(), 1.0e-12);
+        assertFalse(result.isSignificantAtDefaultAlpha());
+    }
+
+    @Test
+    void heavilyTiedLargeSampleUsesTheExactTiedDistribution() {
+        List<Double> baseline = new ArrayList<Double>();
+        List<Double> candidate = new ArrayList<Double>();
+        for (int index = 0; index < 30; index++) {
+            baseline.add(Double.valueOf(50.0));
+            candidate.add(Double.valueOf(index < 8 ? 49.0 : 51.0));
+        }
+        PairedWilcoxonSignificance result = PairedWilcoxonSignificance.evaluate(baseline, candidate);
+
+        assertEquals("AVAILABLE_WILCOXON_SIGNED_RANK_EXACT", result.getStatus());
+        double binomialTail = 0.0;
+        for (int k = 0; k <= 8; k++) {
+            binomialTail += org.apache.commons.math3.util.ArithmeticUtils.binomialCoefficientDouble(30, k);
+        }
+        assertEquals(2.0 * binomialTail / Math.pow(2.0, 30), result.getPValue().doubleValue(), 1.0e-15);
+        assertEquals(0.016124801710247993, result.getPValue().doubleValue(), 1.0e-15);
+    }
+
+    @Test
+    void beyondTheExactLimitTheApproximationCorrectsTiesAndShrinksTowardsZero() {
+        int pairs = 1100;
+        int negatives = 520;
+        List<Double> baseline = new ArrayList<Double>();
+        List<Double> candidate = new ArrayList<Double>();
+        for (int index = 0; index < pairs; index++) {
+            baseline.add(Double.valueOf(10.0));
+            candidate.add(Double.valueOf(index < negatives ? 9.0 : 11.0));
+        }
+        PairedWilcoxonSignificance result = PairedWilcoxonSignificance.evaluate(baseline, candidate);
+
+        assertEquals("AVAILABLE_WILCOXON_SIGNED_RANK_NORMAL_APPROXIMATION", result.getStatus());
+        double n = pairs;
+        double rank = (n + 1.0) / 2.0;
+        double negativeRankSum = negatives * rank;
+        double mean = n * (n + 1.0) / 4.0;
+        double variance = n * (n + 1.0) * (2.0 * n + 1.0) / 24.0 - (n * n * n - n) / 48.0;
+        double z = (Math.abs(negativeRankSum - mean) - 0.5) / Math.sqrt(variance);
+        org.apache.commons.math3.distribution.NormalDistribution normal =
+                new org.apache.commons.math3.distribution.NormalDistribution();
+        double expected = 2.0 * (1.0 - normal.cumulativeProbability(z));
+        assertEquals(expected, result.getPValue().doubleValue(), 1.0e-12);
+    }
+
+    @Test
+    void consistentShiftOverFortyPairsIsSignificantWithTheExactDistribution() {
         List<Double> baseline = new ArrayList<Double>();
         List<Double> candidate = new ArrayList<Double>();
         Random random = new Random(42L);
@@ -172,8 +232,8 @@ class PairedWilcoxonSignificanceTest {
         }
         PairedWilcoxonSignificance result = PairedWilcoxonSignificance.evaluate(baseline, candidate);
 
-        assertEquals("AVAILABLE_WILCOXON_SIGNED_RANK_NORMAL_APPROXIMATION", result.getStatus());
-        assertTrue(result.getPValue().doubleValue() < 0.05);
+        assertEquals("AVAILABLE_WILCOXON_SIGNED_RANK_EXACT", result.getStatus());
+        assertEquals(2.0 / Math.pow(2.0, 40), result.getPValue().doubleValue(), 1.0e-25);
         assertTrue(result.isSignificantAtDefaultAlpha());
         assertEquals(40, result.getEffectiveSampleCount());
     }

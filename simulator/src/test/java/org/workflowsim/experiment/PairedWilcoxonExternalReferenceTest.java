@@ -53,29 +53,30 @@ class PairedWilcoxonExternalReferenceTest {
     }
 
     @Test
-    void largeNoTieApproximationMatchesScipyOrIndependentNormalReference() throws Exception {
+    void largeSampleExactPValueMatchesScipyOrIndependentEnumeration() throws Exception {
         List<Double> baseline = new ArrayList<Double>();
         List<Double> candidate = new ArrayList<Double>();
         for (int index = 0; index < 30; index++) {
             baseline.add(Double.valueOf(100.0 + index));
-            candidate.add(Double.valueOf(99.5 + index));
+            candidate.add(Double.valueOf(index % 3 == 0 ? 100.0 + index - (index + 1) : 100.0 + index + (index + 1)));
         }
-        String script = "import json,math\n"
-                + "n=30\n"
+        String script = "import json\n"
+                + "d=[(-(i+1) if i%3==0 else (i+1)) for i in range(30)]\n"
                 + "try:\n"
                 + "  from scipy.stats import wilcoxon\n"
-                + "  result=wilcoxon(list(range(100,130)),[99.5+i for i in range(30)],\n"
-                + "    method='approx',correction=True)\n"
-                + "  p=float(result.pvalue);source='scipy'\n"
+                + "  p=float(wilcoxon(d,method='exact').pvalue);source='scipy'\n"
                 + "except ImportError:\n"
-                + "  mean=n*(n+1)/4.0;sd=math.sqrt(n*(n+1)*(2*n+1)/24.0)\n"
-                + "  z=(0.0-mean-0.5)/sd;p=math.erfc(abs(z)/math.sqrt(2.0));source='stdlib'\n"
+                + "  n=len(d);tot=n*(n+1)//2;c=[0]*(tot+1);c[0]=1\n"
+                + "  for r in range(1,n+1):\n"
+                + "    for s in range(tot,r-1,-1): c[s]+=c[s-r]\n"
+                + "  w=sum(abs(v) for v in d if v<0);wm=min(w,tot-w)\n"
+                + "  p=min(1.0,2*sum(c[:wm+1])/2**n);source='stdlib'\n"
                 + "print(json.dumps({'p':p,'source':source}))\n";
         JsonObject reference = python(script);
         PairedWilcoxonSignificance result = PairedWilcoxonSignificance.evaluate(baseline, candidate);
-        assertEquals("AVAILABLE_WILCOXON_SIGNED_RANK_NORMAL_APPROXIMATION", result.getStatus());
+        assertEquals("AVAILABLE_WILCOXON_SIGNED_RANK_EXACT", result.getStatus());
         double expected = reference.get("p").getAsDouble();
-        assertEquals(expected, result.getPValue(), Math.max(1.0e-12, expected * 1.0e-8));
+        assertEquals(expected, result.getPValue(), Math.max(1.0e-12, expected * 1.0e-9));
     }
 
     private static JsonObject python(String script) throws IOException, InterruptedException {

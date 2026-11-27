@@ -4,14 +4,14 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import org.apache.commons.math3.stat.inference.WilcoxonSignedRankTest;
+import org.apache.commons.math3.distribution.NormalDistribution;
 import org.apache.commons.math3.stat.ranking.NaturalRanking;
 
 public final class PairedWilcoxonSignificance {
 
     public static final double DEFAULT_ALPHA = 0.05;
 
-    private static final int MAX_EXACT_EFFECTIVE_SAMPLES = 25;
+    static final int MAX_EXACT_EFFECTIVE_SAMPLES = 1000;
 
     private final String status;
     private final Double pValue;
@@ -88,10 +88,9 @@ public final class PairedWilcoxonSignificance {
         boolean exact = nonzeroIndices.size() <= MAX_EXACT_EFFECTIVE_SAMPLES;
         double pValue;
         if (exact) {
-
             pValue = exactTwoSidedPValue(pairedBaseline, pairedCandidate);
         } else {
-            pValue = new WilcoxonSignedRankTest().wilcoxonSignedRankTest(pairedBaseline, pairedCandidate, false);
+            pValue = normalTwoSidedPValue(pairedBaseline, pairedCandidate);
         }
         pValue = Math.min(pValue, 1.0);
         return new PairedWilcoxonSignificance(
@@ -123,20 +122,63 @@ public final class PairedWilcoxonSignificance {
             }
         }
         int observedMinimum = Math.min(positiveRank, totalRank - positiveRank);
-        double[] subsets = new double[totalRank + 1];
-        subsets[0] = 1.0;
+        double[] probability = new double[totalRank + 1];
+        probability[0] = 1.0;
+        int reachable = 0;
         for (int rank : doubledRanks) {
-            for (int sum = totalRank; sum >= rank; sum--) {
-                subsets[sum] += subsets[sum - rank];
+            reachable += rank;
+            for (int sum = reachable; sum >= 0; sum--) {
+                double withRank = sum >= rank ? probability[sum - rank] : 0.0;
+                probability[sum] = 0.5 * (probability[sum] + withRank);
             }
         }
         double tail = 0.0;
         for (int sum = 0; sum <= totalRank; sum++) {
             if (Math.min(sum, totalRank - sum) <= observedMinimum) {
-                tail += subsets[sum];
+                tail += probability[sum];
             }
         }
-        return tail / Math.pow(2.0, count);
+        return tail;
+    }
+
+    private static double normalTwoSidedPValue(double[] baseline, double[] candidate) {
+        int count = baseline.length;
+        double[] differences = new double[count];
+        double[] absolute = new double[count];
+        for (int index = 0; index < count; index++) {
+            differences[index] = candidate[index] - baseline[index];
+            absolute[index] = Math.abs(differences[index]);
+        }
+        double[] ranks = new NaturalRanking().rank(absolute);
+        double positiveRank = 0.0;
+        for (int index = 0; index < count; index++) {
+            if (differences[index] > 0.0) {
+                positiveRank += ranks[index];
+            }
+        }
+        double n = count;
+        double mean = n * (n + 1.0) / 4.0;
+        double variance = n * (n + 1.0) * (2.0 * n + 1.0) / 24.0 - tieCorrection(ranks) / 48.0;
+        double deviation = Math.max(0.0, Math.abs(positiveRank - mean) - 0.5);
+        double z = deviation / Math.sqrt(variance);
+        return 2.0 * (1.0 - new NormalDistribution().cumulativeProbability(z));
+    }
+
+    private static double tieCorrection(double[] ranks) {
+        double[] sorted = ranks.clone();
+        java.util.Arrays.sort(sorted);
+        double correction = 0.0;
+        int start = 0;
+        while (start < sorted.length) {
+            int end = start + 1;
+            while (end < sorted.length && sorted[end] == sorted[start]) {
+                end++;
+            }
+            double group = end - start;
+            correction += group * group * group - group;
+            start = end;
+        }
+        return correction;
     }
 
     private static void validateSamples(List<Double> baseline, List<Double> candidate) {

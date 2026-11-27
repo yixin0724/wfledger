@@ -107,8 +107,8 @@ stage-in and ticks excluded); `meanWaitingSeconds` (ready-to-start); `meanBounde
 
 For each factor cell and each tested metric (`makespanSeconds`, `energyJoules`, `costUnits`), every non-baseline
 candidate is compared with the baseline over the instances: paired Wilcoxon signed-rank on `candidate -
-baseline` (`PairedWilcoxonSignificance`: zeros dropped, exact distribution with average ranks up to 25 non-zero
-pairs), Holm step-down within the family of non-baseline candidates of that cell and metric
+baseline` (`PairedWilcoxonSignificance`: zeros dropped, exact distribution with average ranks up to 1000 non-zero
+pairs, which covers every standard design), Holm step-down within the family of non-baseline candidates of that cell and metric
 (`HolmStepDownCorrection`, alpha 0.05; unavailable tests consume budget). Effect sizes (`PairedEffectSize`):
 median per-instance ratio, matched-pairs rank-biserial correlation (Kerby 2014; the effect size of the
 signed-rank test), and Cliff's delta (unpaired dominance, for comparability). Holm is not applied across cells or

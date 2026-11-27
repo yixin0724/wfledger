@@ -568,6 +568,13 @@ REGISTRY = [
             "                Cloudlet cloudlet = (Cloudlet) getCloudletList().get(bestJob);\n"
             "                cloudlet.setVmId(target.getId());\n                bound.add(cloudlet);",
         killers="ReadyBatchMCTSchedulingAlgorithmTest,SupportedOnlineSchedulingCompatibilityTest"),
+    dict(
+        id="M80",
+        name="Wilcoxon normal approximation moves the continuity correction away from zero",
+        file="simulator/src/main/java/org/workflowsim/experiment/PairedWilcoxonSignificance.java",
+        old="        double deviation = Math.max(0.0, Math.abs(positiveRank - mean) - 0.5);",
+        new="        double deviation = Math.abs(positiveRank - mean) + 0.5;",
+        killers="PairedWilcoxonSignificanceTest"),
 ]
 
 EXPERIMENTS_REGISTRY = [
