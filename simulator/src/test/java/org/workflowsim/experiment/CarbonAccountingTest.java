@@ -462,8 +462,8 @@ class CarbonAccountingTest {
     @Test
     void caWoSchedBudgetUsesFullDeadlineAndHeterogeneousFlatPower() throws Exception {
         SimulationReport report = runCaWoSchedFlatBudget(PlanningAlgorithm.CAWOSCHED_SLACK);
-        assertJobWindow(report, 1, 1, 0.21, 1.21);
         assertJobWindow(report, 2, 0, 0.21, 2.21);
+        assertJobWindow(report, 1, 1, 2.21, 3.21);
         CarbonAccounting carbon = report.getCarbonAccounting();
         assertEquals(700.0, carbon.getTotalCarbonExcessWattSeconds(), 1.0e-9);
         assertEquals(550.0, carbon.getWindowExcessWattSeconds().get(0), 1.0e-9);
@@ -473,8 +473,8 @@ class CarbonAccountingTest {
     @Test
     void caWoSchedPressureBudgetUsesTheSameFullDeadlineLaw() throws Exception {
         SimulationReport report = runCaWoSchedFlatBudget(PlanningAlgorithm.CAWOSCHED_PRESSURE);
-        assertJobWindow(report, 1, 1, 0.21, 1.21);
         assertJobWindow(report, 2, 0, 0.21, 2.21);
+        assertJobWindow(report, 1, 1, 2.21, 3.21);
         assertEquals(700.0, report.getCarbonAccounting().getTotalCarbonExcessWattSeconds(), 1.0e-9);
     }
 

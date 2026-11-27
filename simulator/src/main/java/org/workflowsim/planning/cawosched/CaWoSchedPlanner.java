@@ -183,15 +183,11 @@ public final class CaWoSchedPlanner {
             starts.putAll(earliest);
         } else {
             for (Integer taskId : decisionOrder) {
-                double selected = refined
-                        ? selectStartFromIntervals(earliest.get(taskId), latest.get(taskId), intervals)
-                        : selectStart(taskId, earliest.get(taskId), latest.get(taskId));
+                double selected = selectStartFromIntervals(earliest.get(taskId), latest.get(taskId), intervals);
                 starts.put(taskId, Double.valueOf(selected));
                 earliest.put(taskId, Double.valueOf(selected));
                 latest.put(taskId, Double.valueOf(selected));
-                if (refined) {
-                    consumePower(taskId, selected, intervals);
-                }
+                intervals = consumePower(taskId, selected, intervals);
                 recomputeBounds(starts, earliest, latest);
             }
         }
@@ -260,23 +256,6 @@ public final class CaWoSchedPlanner {
             }
         });
         return result;
-    }
-
-    private double selectStart(int taskId, double earliest, double latest) {
-        double selected = earliest;
-        double bestGreen = Double.NEGATIVE_INFINITY;
-        for (PlatformProfile.CarbonWindow window : windows) {
-            double start = window.getStartSeconds();
-            if (start + EPSILON < earliest || start > latest + EPSILON) {
-                continue;
-            }
-            if (window.getGreenWatts() > bestGreen + EPSILON
-                    || (Math.abs(window.getGreenWatts() - bestGreen) <= EPSILON && start < selected)) {
-                selected = start;
-                bestGreen = window.getGreenWatts();
-            }
-        }
-        return selected;
     }
 
     private List<Interval> baseIntervals() {
@@ -361,13 +340,26 @@ public final class CaWoSchedPlanner {
         return selected;
     }
 
-    private void consumePower(int taskId, double start, List<Interval> intervals) {
+    private List<Interval> consumePower(int taskId, double start, List<Interval> intervals) {
         CaWoSchedTask task = tasksById.get(taskId);
+        double finish = start + task.getDurationSeconds();
+        List<Interval> result = new ArrayList<Interval>();
         for (Interval interval : intervals) {
-            if (start + EPSILON >= interval.start && start < interval.end + EPSILON) {
-                interval.budgetWatts -= task.getActiveWatts();
+            double runFrom = Math.max(interval.start, start);
+            double runTo = Math.min(interval.end, finish);
+            if (runTo <= runFrom + EPSILON) {
+                result.add(interval);
+                continue;
+            }
+            if (runFrom > interval.start + EPSILON) {
+                result.add(new Interval(interval.start, runFrom, interval.budgetWatts));
+            }
+            result.add(new Interval(runFrom, runTo, interval.budgetWatts - task.getActiveWatts()));
+            if (runTo < interval.end - EPSILON) {
+                result.add(new Interval(runTo, interval.end, interval.budgetWatts));
             }
         }
+        return result;
     }
 
     private void improveLocalSearch(Map<Integer, Double> starts, List<Interval> intervals) {

@@ -39,6 +39,58 @@ class CaWoSchedPlannerTest {
     }
 
     @Test
+    void unrefinedGreedyConsumesTheGreenBudgetOfEachPlacedTask() {
+        List<CaWoSchedTask> tasks = Arrays.asList(
+                new CaWoSchedTask(1, 0, 0, 5.0, 0.0, 60.0, Collections.<Integer>emptyList()),
+                new CaWoSchedTask(2, 1, 0, 5.0, 0.0, 60.0, Collections.<Integer>emptyList()));
+        List<PlatformProfile.CarbonWindow> windows = Arrays.asList(
+                new PlatformProfile.CarbonWindow(0.0, 5.0, 100.0), new PlatformProfile.CarbonWindow(5.0, 10.0, 90.0));
+        CaWoSchedPlanner planner = new CaWoSchedPlanner(tasks, windows, 10.0);
+
+        CaWoSchedPlan slack = planner.plan(CaWoSchedPlanner.Score.SLACK);
+
+        assertEquals(0.0, slack.getTaskPlan(1).getStartSeconds(), EPSILON);
+        assertEquals(5.0, slack.getTaskPlan(2).getStartSeconds(), EPSILON);
+        assertEquals(0.0, slack.getCarbonExcessWattSeconds(), EPSILON);
+    }
+
+    @Test
+    void refinedGreedyChargesOnlyTheIntervalsTheTaskRunsIn() {
+        List<CaWoSchedTask> tasks = Arrays.asList(
+                new CaWoSchedTask(1, 0, 0, 2.0, 0.0, 60.0, Collections.<Integer>emptyList()),
+                new CaWoSchedTask(2, 1, 0, 2.0, 0.0, 60.0, Collections.<Integer>emptyList()));
+        List<PlatformProfile.CarbonWindow> windows = Arrays.asList(
+                new PlatformProfile.CarbonWindow(0.0, 2.0, 50.0),
+                new PlatformProfile.CarbonWindow(2.0, 4.0, 100.0),
+                new PlatformProfile.CarbonWindow(4.0, 6.0, 40.0));
+        CaWoSchedPlanner planner = new CaWoSchedPlanner(tasks, windows, 6.0);
+
+        CaWoSchedPlan refined = planner.plan(CaWoSchedPlanner.Score.SLACK, false, true, false);
+
+        assertEquals(2.0, refined.getTaskPlan(1).getStartSeconds(), EPSILON);
+        assertEquals(0.0, refined.getTaskPlan(2).getStartSeconds(), EPSILON);
+        assertEquals(20.0, refined.getCarbonExcessWattSeconds(), EPSILON);
+    }
+
+    @Test
+    void aTaskSpanningIntervalsLowersEveryBudgetItRunsThrough() {
+        List<CaWoSchedTask> tasks = Arrays.asList(
+                new CaWoSchedTask(1, 0, 0, 4.0, 0.0, 60.0, Collections.<Integer>emptyList()),
+                new CaWoSchedTask(2, 1, 0, 2.0, 0.0, 60.0, Collections.<Integer>emptyList()));
+        List<PlatformProfile.CarbonWindow> windows = Arrays.asList(
+                new PlatformProfile.CarbonWindow(0.0, 2.0, 100.0),
+                new PlatformProfile.CarbonWindow(2.0, 4.0, 90.0),
+                new PlatformProfile.CarbonWindow(4.0, 6.0, 50.0));
+        CaWoSchedPlanner planner = new CaWoSchedPlanner(tasks, windows, 6.0);
+
+        CaWoSchedPlan slack = planner.plan(CaWoSchedPlanner.Score.SLACK);
+
+        assertEquals(0.0, slack.getTaskPlan(1).getStartSeconds(), EPSILON);
+        assertEquals(4.0, slack.getTaskPlan(2).getStartSeconds(), EPSILON);
+        assertEquals(20.0, slack.getCarbonExcessWattSeconds(), EPSILON);
+    }
+
+    @Test
     void pressureUsesPaperRecurrenceForDecisionOrder() {
         CaWoSchedTask first = new CaWoSchedTask(1, 0, 0, 2.0, 0.0, 10.0, Collections.<Integer>emptyList());
         CaWoSchedTask second = new CaWoSchedTask(2, 1, 0, 6.0, 0.0, 10.0, Collections.<Integer>emptyList());
@@ -49,7 +101,9 @@ class CaWoSchedPlannerTest {
         CaWoSchedPlan pressure = planner.plan(CaWoSchedPlanner.Score.PRESSURE);
 
         assertEquals(Arrays.asList(2, 1), pressure.getDecisionOrderTaskIds());
-        assertEquals(6.0, pressure.getMakespanSeconds(), EPSILON);
+        assertEquals(0.0, pressure.getTaskPlan(2).getStartSeconds(), EPSILON);
+        assertEquals(6.0, pressure.getTaskPlan(1).getStartSeconds(), EPSILON);
+        assertEquals(8.0, pressure.getMakespanSeconds(), EPSILON);
         assertEquals(80.0, pressure.getCarbonExcessWattSeconds(), EPSILON);
     }
 

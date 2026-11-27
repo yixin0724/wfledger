@@ -145,14 +145,16 @@ implements the compute-only core of Schweisgut et al., ICPP 2025
 `CaWoSchedAdapter` converts an existing SHARED HEFT trace into a fixed mapping/order and uses raw
 compute length / VM MIPS plus declared VM power. The implementation preserves dependencies and
 per-VM order, computes initial EST/LST and slack/pressure scores, chooses the highest-green-budget
-interval start in the current feasible range, and otherwise uses EST. The complete horizon is
+interval start in the current feasible range, and otherwise uses EST. After each placement every
+variant splits the intervals the task partly covers and lowers the budget of each interval it runs in
+by the task's active power (paper §5.2), so later tasks see the remaining green power. The complete horizon is
 covered by contiguous windows, and carbon excess is independently integrated as
 `Σ max(0, P_idle + P_dynamic(t) - G(t)) dt`. See [paper reproductions](<../experiments/PAPER_REPRODUCTIONS.md>)
 for the verified example and excluded communication, ILP, Workbench, and timed-dispatch scope.
 The generic `org.workflowsim.planning.timed` API additionally provides `TimedActivity`/`TimedPlan`,
 `PlanObjectiveEvaluator`, and `PostPlanningOptimizer`. All 16 compute-only variants are exposed by
-`CaWoSchedVariant`: W applies the official power weighting, R builds refined block intervals and
-decrements their budgets, and LS accepts only strictly carbon-improving legal moves. The generic
+`CaWoSchedVariant`: W applies the official power weighting, R starts from refined block intervals
+instead of the declared windows, and LS accepts only strictly carbon-improving legal moves. The generic
 `CarbonExcessEvaluator` independently integrates the same complete-horizon metric.
 `CommunicationEnhancedPlan` adds explicitly declared link activities and per-edge durations for
 cross-VM dependencies. `planExactSingleProcessor()` performs exact DP for up to six ordered
