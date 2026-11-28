@@ -18,16 +18,10 @@ package org.workflowsim.failure;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-import org.apache.commons.math3.distribution.GammaDistribution;
-import org.apache.commons.math3.distribution.LogNormalDistribution;
-import org.apache.commons.math3.distribution.NormalDistribution;
-import org.apache.commons.math3.distribution.RealDistribution;
-import org.apache.commons.math3.distribution.WeibullDistribution;
 import org.cloudbus.cloudsim.Cloudlet;
 import org.workflowsim.Job;
 import org.workflowsim.Task;
 import org.workflowsim.utils.DistributionGenerator;
-import org.workflowsim.utils.SimulationRandom;
 
 public class FailureGenerator {
 
@@ -36,50 +30,8 @@ public class FailureGenerator {
     private static final Map<DistributionGenerator, Integer> FAILURE_SIZE_EXTENSIONS =
             new IdentityHashMap<DistributionGenerator, Integer>();
 
-    private static final boolean HAS_CHANGE_TIME = false;
-
-    protected static RealDistribution getDistribution(double alpha, double beta) {
-        RealDistribution distribution = null;
-        switch (FailureParameters.getFailureDistribution()) {
-            case LOGNORMAL:
-                distribution = new LogNormalDistribution(
-                        SimulationRandom.newApacheRandom("failure.distribution"),
-                        1.0 / alpha,
-                        beta,
-                        LogNormalDistribution.DEFAULT_INVERSE_ABSOLUTE_ACCURACY);
-                break;
-            case WEIBULL:
-                distribution = new WeibullDistribution(
-                        SimulationRandom.newApacheRandom("failure.distribution"),
-                        beta,
-                        1.0 / alpha,
-                        WeibullDistribution.DEFAULT_INVERSE_ABSOLUTE_ACCURACY);
-                break;
-            case GAMMA:
-                distribution = new GammaDistribution(
-                        SimulationRandom.newApacheRandom("failure.distribution"),
-                        beta,
-                        1.0 / alpha,
-                        GammaDistribution.DEFAULT_INVERSE_ABSOLUTE_ACCURACY);
-                break;
-            case NORMAL:
-                distribution = new NormalDistribution(
-                        SimulationRandom.newApacheRandom("failure.distribution"),
-                        1.0 / alpha,
-                        beta,
-                        NormalDistribution.DEFAULT_INVERSE_ABSOLUTE_ACCURACY);
-                break;
-            default:
-                break;
-        }
-        return distribution;
-    }
-
-    protected static void initFailureSamples() {}
-
     public static void init() {
         FAILURE_SIZE_EXTENSIONS.clear();
-        initFailureSamples();
     }
 
     public static void reset() {
