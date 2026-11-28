@@ -29,6 +29,8 @@ public final class CaWoSchedPlanner {
     private final List<Integer> topologicalOrder;
     private final List<PlatformProfile.CarbonWindow> windows;
     private final double deadlineSeconds;
+    private static final int LOCAL_SEARCH_SCOPE = 10;
+
     private final double idleWattsSum;
 
     public CaWoSchedPlanner(
@@ -195,7 +197,7 @@ public final class CaWoSchedPlanner {
             }
         }
         if (localSearch) {
-            improveLocalSearch(starts, intervals);
+            improveLocalSearch(starts);
         }
         validateSchedule(starts);
         return buildPlan(starts, decisionOrder);
@@ -365,43 +367,68 @@ public final class CaWoSchedPlanner {
         return result;
     }
 
-    private void improveLocalSearch(Map<Integer, Double> starts, List<Interval> intervals) {
+    private void improveLocalSearch(Map<Integer, Double> starts) {
         List<Integer> decisionOrder = new ArrayList<Integer>(tasksById.keySet());
-        for (int pass = 0; pass < 10; pass++) {
-            boolean improved = false;
-            for (CaWoSchedTask task : tasks) {
-                int taskId = task.getTaskId();
-                double currentCost = buildPlan(starts, decisionOrder).getCarbonExcessWattSeconds();
-                double bestCost = currentCost;
-                double bestStart = starts.get(taskId);
-                for (Interval interval : intervals) {
-                    double candidate = interval.start;
-                    if (candidate + EPSILON < 0.0) {
-                        continue;
-                    }
-                    Map<Integer, Double> trial = new LinkedHashMap<Integer, Double>(starts);
-                    trial.put(taskId, candidate);
-                    try {
-                        validateSchedule(trial);
-                    } catch (IllegalArgumentException invalid) {
-                        continue;
-                    }
-                    double candidateCost = buildPlan(trial, decisionOrder).getCarbonExcessWattSeconds();
-                    if (candidateCost < bestCost - EPSILON
-                            || (Math.abs(candidateCost - bestCost) <= EPSILON && candidate < bestStart)) {
-                        bestCost = candidateCost;
-                        bestStart = candidate;
+        List<List<CaWoSchedTask>> processors = processorsByDescendingPower();
+        double cost = buildPlan(starts, decisionOrder).getCarbonExcessWattSeconds();
+        boolean improved = true;
+        while (improved) {
+            improved = false;
+            for (List<CaWoSchedTask> processor : processors) {
+                for (CaWoSchedTask task : processor) {
+                    int taskId = task.getTaskId();
+                    double current = starts.get(taskId);
+                    for (int offset = -LOCAL_SEARCH_SCOPE; offset <= LOCAL_SEARCH_SCOPE; offset++) {
+                        double candidate = current + offset;
+                        if (offset == 0 || candidate + EPSILON < 0.0) {
+                            continue;
+                        }
+                        Map<Integer, Double> trial = new LinkedHashMap<Integer, Double>(starts);
+                        trial.put(taskId, candidate);
+                        try {
+                            validateSchedule(trial);
+                        } catch (IllegalArgumentException invalid) {
+                            continue;
+                        }
+                        double candidateCost = buildPlan(trial, decisionOrder).getCarbonExcessWattSeconds();
+                        if (candidateCost < cost - EPSILON) {
+                            starts.put(taskId, candidate);
+                            cost = candidateCost;
+                            improved = true;
+                            break;
+                        }
                     }
                 }
-                if (bestCost < currentCost - EPSILON) {
-                    starts.put(taskId, bestStart);
-                    improved = true;
-                }
-            }
-            if (!improved) {
-                break;
             }
         }
+    }
+
+    private List<List<CaWoSchedTask>> processorsByDescendingPower() {
+        Map<Integer, List<CaWoSchedTask>> byVm = new TreeMap<Integer, List<CaWoSchedTask>>();
+        for (CaWoSchedTask task : tasks) {
+            byVm.computeIfAbsent(task.getVmId(), key -> new ArrayList<CaWoSchedTask>())
+                    .add(task);
+        }
+        List<List<CaWoSchedTask>> processors = new ArrayList<List<CaWoSchedTask>>();
+        for (List<CaWoSchedTask> vmTasks : byVm.values()) {
+            Collections.sort(vmTasks, Comparator.comparingInt(CaWoSchedTask::getOrderOnVm));
+            processors.add(vmTasks);
+        }
+        Collections.sort(processors, (left, right) -> {
+            int byPower = Double.compare(processorPower(right), processorPower(left));
+            return byPower != 0
+                    ? byPower
+                    : Integer.compare(left.get(0).getVmId(), right.get(0).getVmId());
+        });
+        return processors;
+    }
+
+    private static double processorPower(List<CaWoSchedTask> vmTasks) {
+        double active = 0.0;
+        for (CaWoSchedTask task : vmTasks) {
+            active = Math.max(active, task.getActiveWatts());
+        }
+        return vmTasks.get(0).getIdleWatts() + active;
     }
 
     private static final class DpState {

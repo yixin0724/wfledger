@@ -20,6 +20,9 @@
   compare cost only up to the last task, so it could return a plan that ends early and pays for idle
   power afterwards.
 - GreenHEFT rejects negative or non-finite edge communication times.
+- CaWoSched local search follows the paper and the official code: processors by decreasing power,
+  tasks left to right, integer moves of up to ten time units, first improving move, until a round
+  finds no gain. It used to take the best move among interval starts for at most ten rounds.
 - NACO replaces each random pair of parents by the two fittest of the pair and its two offspring, as
   in the paper, instead of truncating parents and offspring to the best half. Mutation probability is
   0.1 as in the paper's experiments (it was 0.5).

@@ -105,7 +105,7 @@ class CaWoSchedLocalSearchAndExactTest {
     }
 
     @Test
-    void localSearchVisitsTasksInAscendingIdOrder() {
+    void localSearchVisitsProcessorsByPowerAndTasksLeftToRight() {
         CaWoSchedPlanner planner = new CaWoSchedPlanner(
                 Arrays.asList(task(1, 0, 1, 2.0, 30.0), task(2, 0, 2, 1.0, 30.0), task(3, 1, 3, 2.0, 30.0)),
                 windows(0.0, 1.0, 20.0, 2.0, 20.0, 3.0, 20.0, 5.0, 30.0),
@@ -121,7 +121,7 @@ class CaWoSchedLocalSearchAndExactTest {
     }
 
     @Test
-    void localSearchTakesTheBestIntervalStartWhereThePaperTakesTheFirstImprovingUnitStep() {
+    void localSearchTakesTheFirstImprovingUnitStepAndReachesTheOptimum() {
         CaWoSchedPlanner planner = new CaWoSchedPlanner(
                 Arrays.asList(task(1, 0, 0, 1.0, 20.0), task(2, 1, 0, 3.0, 20.0)),
                 windows(0.0, 2.0, 10.0, 4.0, 20.0, 5.0, 40.0, 6.0, 10.0, 7.0, 0.0),
@@ -132,8 +132,12 @@ class CaWoSchedLocalSearchAndExactTest {
 
         assertStarts(greedy, 1, 2.0, 2, 4.0);
         assertEquals(30.0, greedy.getCarbonExcessWattSeconds(), EPSILON);
-        assertStarts(improved, 1, 2.0, 2, 3.0);
-        assertEquals(10.0, improved.getCarbonExcessWattSeconds(), EPSILON);
+        assertStarts(improved, 1, 4.0, 2, 2.0);
+        assertEquals(
+                0.0,
+                improved.getCarbonExcessWattSeconds(),
+                EPSILON,
+                "paper 5.3: (2,4) -> (2,2) at 20 -> (0,2) at 10 -> (4,2) at 0; best-interval-start search stops at 10");
     }
 
     @Test

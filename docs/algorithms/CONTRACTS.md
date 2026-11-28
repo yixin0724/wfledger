@@ -158,7 +158,7 @@ for the verified example and excluded communication, ILP, Workbench, and timed-d
 The generic `org.workflowsim.planning.timed` API additionally provides `TimedActivity`/`TimedPlan`,
 `PlanObjectiveEvaluator`, and `PostPlanningOptimizer`. All 16 compute-only variants are exposed by
 `CaWoSchedVariant`: W applies the official power weighting, R starts from refined block intervals
-instead of the declared windows, and LS accepts only strictly carbon-improving legal moves. LS visits tasks by ascending ID, tries every current interval start, and applies the best improving move (earliest start on ties) for at most ten rounds; this differs from the paper's processor-ordered, ±10-unit, first-improvement scan (see [paper reproductions](<../experiments/PAPER_REPRODUCTIONS.md#local-search-deviation-from-53-open-not-changed>)). The generic
+instead of the declared windows, and LS accepts only strictly carbon-improving legal moves. LS follows the paper's processor-ordered, ±10-unit, first-improvement scan until a round finds no gain (see [paper reproductions](<../experiments/PAPER_REPRODUCTIONS.md#local-search-53>)). The generic
 `CarbonExcessEvaluator` independently integrates the same complete-horizon metric.
 `CommunicationEnhancedPlan` adds explicitly declared link activities and per-edge durations for
 cross-VM dependencies. `planExactSingleProcessor()` performs exact DP for up to six ordered

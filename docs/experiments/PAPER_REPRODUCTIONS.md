@@ -45,28 +45,16 @@ numbers, hardware, or real-platform behavior reproduced."
   `CAWOSCHED_PRESSURE` additionally write absolute starts into the standard STATIC plan and use a
   deferral-aware wake-up path to execute them.
 
-### Local-search deviation from §5.3 (open, not changed)
+### Local search (§5.3)
 
-The paper's local search and the official `LS_machine_focused_fastUpdates(10)` (artifact
-`multiple_processors.cpp`, lines 1618–1678) differ from `CaWoSchedPlanner.improveLocalSearch` on four
-points. The algorithm is unchanged until a maintainer decides the direction.
-
-| Aspect | Paper §5.3 / official code | This implementation |
-|---|---|---|
-| Visit order | processors by non-increasing `P_idle + P_work`, then each processor's tasks left to right | all tasks by ascending task ID |
-| Candidate starts | every integer time unit in `[start - 10, start + 10]`, earliest first | every current interval start in `[0, deadline)` |
-| Acceptance | the **first** strictly improving legal move (the C++ loop `break`s on the first positive gain) | the **best** strictly improving legal move; ties go to the earliest start |
-| Termination | repeat until one full round finds no gain | at most 10 rounds, or earlier when a round finds no gain |
-
-Evidence: `CaWoSchedLocalSearchAndExactTest.localSearchTakesTheBestIntervalStartWhereThePaperTakesTheFirstImprovingUnitStep`.
-Two VMs run one task each (`d=1` and `d=3`, both `P_work=20W`, `P_idle=0`), deadline 7, with green
-windows `[0,2)=10`, `[2,4)=20`, `[4,5)=40`, `[5,6)=10`, `[6,7)=0`. The greedy slack plan starts the
-tasks at `(2, 4)` and costs 30 W·s. This implementation moves the second task to 3, the best interval
-start, and stops at **10 W·s**. A hand trace of the paper rule from the same starting point gives
-`(2,4) → (2,2)`: cost 20, the first improving unit step for task 2. Next comes `(0,2)`: cost 10,
-the first improving step for task 1. Then `(4,2)` reaches **0 W·s**. The two rules therefore reach
-different local optima, and neither dominates the other. The paper reports that best-improvement
-"would not significantly improve the outcome", so it chose first-improvement for speed.
+Local search follows §5.3 and the official `LS_machine_focused_fastUpdates(10)` (artifact
+`multiple_processors.cpp`, lines 1618–1678): processors are visited by non-increasing `P_idle + P_work`
+(ties by VM ID), each processor's tasks left to right; for each task the integer offsets −10…+10 are tried
+from earliest to latest and the first strictly improving legal move is applied; rounds repeat until one
+finds no gain. On two VMs with one task each (durations 1 and 3, both 20 W, deadline 7, green
+`[0,2)=10, [2,4)=20, [4,5)=40, [5,6)=10, [6,7)=0`) the greedy plan (2, 4) costs 30 W·s and local search
+reaches the optimum (4, 2) at 0, where the earlier best-interval-start search stopped at (2, 3) at 10.
+400 random instances agree with an independent Python model of the paper rule.
 
 ### Verified example
 
