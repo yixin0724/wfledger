@@ -2,7 +2,6 @@ package org.workflowsim.planning;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.List;
@@ -60,8 +59,14 @@ class SharedStoragePeftPlanningAlgorithmTest {
         SharedStorageDagPlanTrace trace = planner.getLastPlanTrace();
         assertEquals(Integer.valueOf(1), trace.getTaskPlan(2).getPeftSelectionOrder());
         assertEquals(3, trace.getTaskPlan(2).getVmId());
+        assertEquals(0.0, trace.getTaskPlan(2).getPeftOptimisticCostAtSelectedVmSeconds(), 1.0e-12);
+        assertEquals(0.21, trace.getTaskPlan(2).getPlannedStartSeconds(), 1.0e-12);
+        assertEquals(1.21, trace.getTaskPlan(2).getPeftEftPlusOptimisticCostSeconds(), 1.0e-12);
         assertEquals(Integer.valueOf(2), trace.getTaskPlan(8).getPeftSelectionOrder());
-        assertTrue(trace.getTaskPlan(2).getPeftEftPlusOptimisticCostSeconds() > 0.0);
+        assertEquals(7, trace.getTaskPlan(8).getVmId());
+        assertEquals(0.21, trace.getTaskPlan(8).getPlannedStartSeconds(), 1.0e-12);
+        assertEquals(1.21, trace.getTaskPlan(8).getPlannedFinishSeconds(), 1.0e-12);
+        assertEquals(1.21, trace.getTaskPlan(8).getPeftEftPlusOptimisticCostSeconds(), 1.0e-12);
     }
 
     private static SharedStoragePeftPlanningAlgorithm planner(

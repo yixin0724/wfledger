@@ -45,16 +45,21 @@ class PlanningDiagnosticLifecycleTest {
 
         assertEquals(1.0, planner.priorityOf(root), 0.0);
         assertEquals(1.0, planner.optimisticCostOf(root, oldVm), 0.0);
-        CondorVM replacement = vm();
+        CondorVM replacement = vm(2000.0);
         planner.setVmList(Collections.singletonList(replacement));
         planner.prepare();
-        assertEquals(1.0, planner.computeSecondsOn(child, replacement), 0.0);
-        assertEquals(1.0, planner.priorityOf(root), 0.0);
-        assertEquals(1.0, planner.optimisticCostOf(root, replacement), 0.0);
+        assertEquals(0.5, planner.computeSecondsOn(child, replacement), 0.0);
+        assertEquals(Double.POSITIVE_INFINITY, planner.computeSecondsOn(child, oldVm), 0.0);
+        assertEquals(0.5, planner.priorityOf(root), 0.0);
+        assertEquals(0.5, planner.optimisticCostOf(root, replacement), 0.0);
     }
 
     private static CondorVM vm() {
-        return new CondorVM(7, 0, 1000.0, 1, 512, 1000L, 10000L, "Xen", new CloudletSchedulerSpaceShared());
+        return vm(1000.0);
+    }
+
+    private static CondorVM vm(double mips) {
+        return new CondorVM(7, 0, mips, 1, 512, 1000L, 10000L, "Xen", new CloudletSchedulerSpaceShared());
     }
 
     private static LocalPeftPlanningAlgorithm planner(Task root, Task child, CondorVM machine) {
