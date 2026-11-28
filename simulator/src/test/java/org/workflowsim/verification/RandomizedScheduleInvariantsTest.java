@@ -1,5 +1,6 @@
 package org.workflowsim.verification;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
@@ -53,6 +54,8 @@ class RandomizedScheduleInvariantsTest {
             PlanningAlgorithm.MO_HEFT
         };
         Random cases = new Random(1L);
+        int[] runs = {0};
+        int[] tasks = {0};
         for (int index = 0; index < CASES; index++) {
             long seed = cases.nextLong();
             RandomCase dag = RandomCase.generate(seed);
@@ -72,12 +75,16 @@ class RandomizedScheduleInvariantsTest {
                 String context = planner + " case " + index + " seed " + seed;
                 assertTrue(report.isWorkflowCompletedSuccessfully(), context);
                 ScheduleInvariants.assertValid(report, context);
+                runs[0]++;
+                tasks[0] += report.getTasks().size();
                 assertTrue(
                         report.getMakespan() + 1.0e-9 >= dag.criticalPathLowerBound(),
                         context + ": makespan " + report.getMakespan() + " below the critical-path bound "
                                 + dag.criticalPathLowerBound());
             }
         }
+        assertEquals(CASES * planners.length, runs[0], "every planner ran on every case");
+        assertTrue(tasks[0] >= CASES * planners.length * 2, "each run reports its tasks: " + tasks[0]);
     }
 
     @Test
