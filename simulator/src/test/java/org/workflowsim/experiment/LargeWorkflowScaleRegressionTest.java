@@ -20,7 +20,7 @@ import org.workflowsim.utils.SimulationConfig;
 
 final class LargeWorkflowScaleRegressionTest {
 
-    private static final double LOCAL_HEFT_GOLDEN_MAKESPAN = 253528.51872582204;
+    private static final double LOCAL_HEFT_GOLDEN_MAKESPAN = 253528.51939312805;
 
     private static final double READY_BATCH_MINMIN_GOLDEN_MAKESPAN = 1227.6469999999981;
 

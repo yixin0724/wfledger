@@ -36,7 +36,7 @@ A Task chosen later can be inserted into a legal gap between previously reserved
 
 Model-generated stage-in Jobs are not source logical Tasks; static dispatch handles such Jobs with the fallback slot on the lowest VM ID. Their 110 MI workload and the root-task release intervals affect absolute instants; the offset depends on VM MIPS and the kernel tick, not on one fixed number of seconds shared by all experiments. Compute completion events are additionally affected by the minimum event interval `tick` and the derived completion safety margin: a completion is never scheduled earlier than `submit + tick + tick/10` (0.11 s after submission at the 0.1 s default), and the plan does not fully replay the kernel event queue.
 
-SPACE_SHARED retains the CloudSim integer-MI scheduling convention used by the static planning–execution mirror. Coherent lifecycle evidence separately records model-derived Task windows and actual Job envelopes; when the integer-MI event quantization makes those windows differ, the lifecycle validator applies the declared per-VM one-MI time bound and preserves `exactJobTiming=false` rather than silently claiming exact equality. The bound is checked in both Java and Python auditors and is not a general tolerance for dependency violations or missing work.
+SPACE_SHARED retains the CloudSim integer-MI cloudlet lengths used by the static planning–execution mirror. Progress is tracked in instructions: a cloudlet finishes when no instruction remains, and the next completion event is scheduled from the exact remaining instructions, not from the remaining whole MI, which could end a cloudlet up to one MI early whenever another event split its run. Coherent lifecycle evidence separately records model-derived Task windows and actual Job envelopes; when the integer-MI event quantization makes those windows differ, the lifecycle validator applies the declared per-VM one-MI time bound and preserves `exactJobTiming=false` rather than silently claiming exact equality. The bound is checked in both Java and Python auditors and is not a general tolerance for dependency violations or missing work.
 
 Ties must be resolved by each policy's explicit rules: in ready-batch Min/Max-Min, task ties use the smaller Job ID and candidate VM ties the smaller VM ID; FCFS/MCT preserve the ready arrival order, and round robin preserves its cross-batch cursor. Static independent tasks establish order by Task ID; in static DAGs, equal priorities and equal candidate scores usually fall back to Task/VM IDs, with DLS/ETF having the further priority rules described below. Unstable set iteration order must not replace these rules.
 
@@ -61,9 +61,13 @@ The [HEFT/CPOP paper by Topcuoglu, Hariri, and Wu](<https://doi.org/10.1109/71.9
 The SHARED_STORAGE planners require SHARED, legacy data movement, no failures/overheads, NONE clustering, and SPACE_SHARED. For each Task, the storage latencies of the actual inputs are accumulated first and then converted to MI in one step:
 
 ```text
-inputSeconds(t) = sum(bytes(file) / 1e6 / storageRate)
+inputSeconds(t) = sum(bytes(file)) / 1e6 / storageRate
 duration(t,v) = (L_raw(t) + floor(mips(v) * inputSeconds(t))) / mips(v)
 ```
+
+Bytes are summed before the single division, in the planners and at run time alike: dividing each file
+separately and summing the quotients can land a hair below an integer MI (30 MB in six files at 15 MB/s
+gives 1.9999999999999998 s), which the floor turns into one MI less than the runtime charges.
 
 This is neither per-file separate flooring nor free communication. Parent–child dependencies are constrained through the engine's releases, and the input delay is added into the Job's execution envelope; this track has no point-to-point communication edges, paths, or shared-link contention. The computation durations and stage-in estimates are implemented in [SharedStorageDagPlanner](<../../simulator/src/main/java/org/workflowsim/planning/SharedStorageDagPlanner.java>). The fixed-endpoint model also models input delay inside the Job, but its attached admission parameters differ, so it cannot be used for these SHARED_STORAGE planners without adaptation.
 

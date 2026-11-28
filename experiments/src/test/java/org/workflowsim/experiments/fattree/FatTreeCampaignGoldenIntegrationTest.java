@@ -40,7 +40,7 @@ class FatTreeCampaignGoldenIntegrationTest {
         Log.disable();
         FatTreeSchedulingCampaignExecutor.CampaignResults results = runSubset(false, false);
         assertMakespan(results, HEFT_EXAMPLE, HEFT, V1, 5123.1);
-        assertMakespan(results, HEFT_EXAMPLE, HEFT, R2, 5195.1);
+        assertMakespan(results, HEFT_EXAMPLE, HEFT, R2, 5195.6);
         assertMakespan(results, HEFT_EXAMPLE, HEFT, R6, 5738.1);
         assertMakespan(results, HEFT_EXAMPLE, CPOP, V1, 5141.1);
         assertMakespan(results, HEFT_EXAMPLE, CPOP, R2, 5212.1);
@@ -63,8 +63,8 @@ class FatTreeCampaignGoldenIntegrationTest {
         assertEquals(PSO, winners.get(R6).get(CYBERSHAKE_N50));
 
         assertEquals(HEFT, winners.get(V1).get(CYBERSHAKE_N100));
-        assertMakespan(results, CYBERSHAKE_N100, HEFT, V1, 1111837.479876);
-        assertMakespan(results, CYBERSHAKE_N100, PSO, V1, 1112378.121047);
+        assertMakespan(results, CYBERSHAKE_N100, HEFT, V1, 1111866.271366);
+        assertMakespan(results, CYBERSHAKE_N100, PSO, V1, 1112402.121047);
         assertTrue(results.makespan(CYBERSHAKE_N100, HEFT, V1) < results.makespan(CYBERSHAKE_N100, PSO, V1));
         assertEquals(PSO, winners.get(R2).get(CYBERSHAKE_N100));
         assertEquals(PSO, winners.get(R6).get(CYBERSHAKE_N100));
@@ -75,12 +75,12 @@ class FatTreeCampaignGoldenIntegrationTest {
                     model + ": the paper example winner must always be LOCAL_HEFT");
         }
 
-        assertMakespan(results, CYBERSHAKE_N50, PSO, R2, 587924.0247);
-        assertMakespan(results, CYBERSHAKE_N50, PSO, R6, 587921.1503);
-        assertMakespan(results, CYBERSHAKE_N50, HEFT, R2, 588010.008326);
-        assertMakespan(results, CYBERSHAKE_N100, PSO, R2, 1189487.4983);
-        assertMakespan(results, CYBERSHAKE_N100, PSO, R6, 1189487.4983);
-        assertMakespan(results, CYBERSHAKE_N100, CPOP, V1, 1155577.5672);
+        assertMakespan(results, CYBERSHAKE_N50, PSO, R2, 587932.775812);
+        assertMakespan(results, CYBERSHAKE_N50, PSO, R6, 587932.775812);
+        assertMakespan(results, CYBERSHAKE_N50, HEFT, R2, 588017.659562);
+        assertMakespan(results, CYBERSHAKE_N100, PSO, R2, 1189504.528903);
+        assertMakespan(results, CYBERSHAKE_N100, PSO, R6, 1189504.528903);
+        assertMakespan(results, CYBERSHAKE_N100, CPOP, V1, 1155591.476274);
     }
 
     @Test

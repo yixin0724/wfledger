@@ -54,7 +54,7 @@ public class CloudletSchedulerSpaceShared extends CloudletScheduler {
         capacity /= cpus;
 
         for (ResCloudlet rcl : getCloudletExecList()) {
-            rcl.updateCloudletFinishedSoFar((long) (capacity * timeSpam * rcl.getNumberOfPes() * Consts.MILLION));
+            rcl.updateCloudletFinishedSoFar(Math.round(capacity * timeSpam * rcl.getNumberOfPes() * Consts.MILLION));
         }
 
         if (getCloudletExecList().size() == 0 && getCloudletWaitingList().size() == 0) {
@@ -66,7 +66,7 @@ public class CloudletSchedulerSpaceShared extends CloudletScheduler {
         List<ResCloudlet> toRemove = new ArrayList<ResCloudlet>();
         for (ResCloudlet rcl : getCloudletExecList()) {
 
-            if (rcl.getRemainingCloudletLength() == 0) {
+            if (rcl.getRemainingInstructions() == 0) {
                 toRemove.add(rcl);
                 cloudletFinish(rcl);
                 finished++;
@@ -95,7 +95,7 @@ public class CloudletSchedulerSpaceShared extends CloudletScheduler {
 
         double nextEvent = Double.MAX_VALUE;
         for (ResCloudlet rcl : getCloudletExecList()) {
-            double remainingLength = rcl.getRemainingCloudletLength();
+            double remainingLength = rcl.getRemainingInstructions() / (double) Consts.MILLION;
             double estimatedFinishTime = currentTime + (remainingLength / (capacity * rcl.getNumberOfPes()));
             if (estimatedFinishTime - currentTime < CloudSim.getMinTimeBetweenEvents()) {
                 estimatedFinishTime = currentTime + CloudSim.getMinTimeBetweenEvents();

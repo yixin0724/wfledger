@@ -209,6 +209,10 @@ public class ResCloudlet {
         return machineArrayId;
     }
 
+    public long getRemainingInstructions() {
+        return Math.max(0L, totalInstructions() - cloudletFinishedSoFar);
+    }
+
     public long getRemainingCloudletLength() {
         long length = Math.max(0L, totalInstructions() - cloudletFinishedSoFar);
         return length / Consts.MILLION;
