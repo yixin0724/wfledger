@@ -125,7 +125,7 @@ real-cluster performance.
 | License | [MIT for source code](https://github.com/iScOp-uniovi/Paper_NACO_Barredo_2023/blob/b2f42bed2584022433dfe270612fe777ec8d1f58/LICENSE-MIT); datasets use the separately declared ODC-By terms |
 | Platform classes | `org.workflowsim.planning.naco` DNC evaluator, `NacoGaHeftOptimizer`, `NacoGaOperators`, `NacoAdapter`, and `NacoGaHeftPlanningAlgorithm` |
 | Verification | `NacoDncEvaluatorTest`, `NacoDncEvaluatorContractTest`, `NacoAdapterTest`, `NacoGaOperatorsTest`, `NacoGaOperatorsScriptedTest`, `NacoModelValidationTest`, `NacoGaHeftOptimizerTest`, and `NacoGaHeftIntegrationTest`; M37/M38 |
-| Status | `VERIFIED_HYBRID_CORE` for the DNC + elite GA/HEFT + GPX/mutation/replacement subset |
+| Status | `VERIFIED_HYBRID_CORE` for the DNC + GA/HEFT seed + GPX/mutation + 4:2 pair-replacement subset |
 
 The implementation evaluates compute, disk-read, disk-write, and cross-host communication time;
 converts file bytes to megabytes with `1 / 1e6`, separates external disk-read input from parent-edge
@@ -133,7 +133,10 @@ input, and restricts compute coordinates to PE-compatible VMs. Task PE count con
 but does not divide per-PE MI again; duration remains `rawMI / vmMips`. It constructs a HEFT elite seed in
 reverse graph-topological order, generates topological chromosomes with compatible VM coordinates,
 applies GPX crossover and dependency-bounded mutation through the `planning.naco.ga` named stream,
-and uses tournament selection and elite replacement. A real LOCAL `SimulationSession` verifies the
+and replaces each random parent pair by the two fittest distinct members of the pair and its two
+offspring (the paper's 4:2 tournament, as in the artifact's `opSelTorneo::aceptacion`). Crossover is applied
+to every pair as in the paper's experiments (p_c = 1.0) and mutation with p_m = 0.1; the planner keeps its
+population of 16 and 20 generations, smaller than the paper's 100 and 1000. A real LOCAL `SimulationSession` verifies the
 planner. The two-VM hand oracle gives makespan 3, while a DNC case with communication and disk-read
 gives finish time 8; adapter oracles independently cover rates, external input, PE filtering, and
 non-topological numeric IDs. These are semantic checks, not claims of reproducing every paper

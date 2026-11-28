@@ -20,6 +20,9 @@
   compare cost only up to the last task, so it could return a plan that ends early and pays for idle
   power afterwards.
 - GreenHEFT rejects negative or non-finite edge communication times.
+- NACO replaces each random pair of parents by the two fittest of the pair and its two offspring, as
+  in the paper, instead of truncating parents and offspring to the best half. Mutation probability is
+  0.1 as in the paper's experiments (it was 0.5).
 
 ### Simulation model
 

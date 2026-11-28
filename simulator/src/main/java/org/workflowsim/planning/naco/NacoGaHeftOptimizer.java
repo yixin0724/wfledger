@@ -12,6 +12,8 @@ public final class NacoGaHeftOptimizer {
 
     private final NacoDncProblem problem;
     private final NacoDncEvaluator evaluator = new NacoDncEvaluator();
+    private static final double MUTATION_PROBABILITY = 0.1;
+
     private final int populationSize;
     private final int generations;
     private NacoSchedule bestSchedule;
@@ -33,20 +35,35 @@ public final class NacoGaHeftOptimizer {
             population.add(new Chromosome(NacoGaOperators.randomTopological(problem, random)));
         }
         for (int generation = 0; generation < generations; generation++) {
-            List<Chromosome> offspring = new ArrayList<Chromosome>();
-            for (int index = 0; index < populationSize; index++) {
-                List<NacoGene> first = tournament(population, random).genes;
-                List<NacoGene> second = tournament(population, random).genes;
-                List<NacoGene> genes = NacoGaOperators.crossover(first, second, problem, random);
-                if (random.nextDouble() < 0.5) {
-                    genes = NacoGaOperators.mutate(genes, problem, random);
+            Collections.shuffle(population, random);
+            List<Chromosome> next = new ArrayList<Chromosome>();
+            for (int index = 0; index + 1 < population.size(); index += 2) {
+                Chromosome first = population.get(index);
+                Chromosome second = population.get(index + 1);
+                Chromosome[] family = {
+                    first,
+                    second,
+                    offspring(first.genes, second.genes, random),
+                    offspring(second.genes, first.genes, random)
+                };
+                double[] fitness = new double[family.length];
+                boolean[] repeated = new boolean[family.length];
+                for (int member = 0; member < family.length; member++) {
+                    fitness[member] = family[member].fitness;
+                    for (int earlier = 0; earlier < member; earlier++) {
+                        repeated[member] |= sameGenes(family[earlier].genes, family[member].genes);
+                    }
                 }
-                offspring.add(new Chromosome(genes));
+                for (int survivor : pairTournament(fitness, repeated)) {
+                    next.add(family[survivor]);
+                }
             }
-            population.addAll(offspring);
-            Collections.sort(population, Comparator.comparingDouble(chromosome -> chromosome.fitness));
-            population = new ArrayList<Chromosome>(population.subList(0, populationSize));
+            if (population.size() % 2 == 1) {
+                next.add(population.get(population.size() - 1));
+            }
+            population = next;
         }
+        Collections.sort(population, Comparator.comparingDouble(chromosome -> chromosome.fitness));
         bestSchedule = population.get(0).schedule;
         return bestSchedule;
     }
@@ -58,10 +75,48 @@ public final class NacoGaHeftOptimizer {
         return bestSchedule;
     }
 
-    private Chromosome tournament(List<Chromosome> population, Random random) {
-        Chromosome first = population.get(random.nextInt(population.size()));
-        Chromosome second = population.get(random.nextInt(population.size()));
-        return first.fitness <= second.fitness ? first : second;
+    private Chromosome offspring(List<NacoGene> first, List<NacoGene> second, Random random) {
+        List<NacoGene> genes = NacoGaOperators.crossover(first, second, problem, random);
+        if (random.nextDouble() < MUTATION_PROBABILITY) {
+            genes = NacoGaOperators.mutate(genes, problem, random);
+        }
+        return new Chromosome(genes);
+    }
+
+    private static boolean sameGenes(List<NacoGene> first, List<NacoGene> second) {
+        if (first.size() != second.size()) {
+            return false;
+        }
+        for (int index = 0; index < first.size(); index++) {
+            if (first.get(index).getTaskId() != second.get(index).getTaskId()
+                    || first.get(index).getVmId() != second.get(index).getVmId()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static List<Integer> pairTournament(double[] fitness, boolean[] repeated) {
+        List<Integer> order = new ArrayList<Integer>();
+        for (int member = 0; member < fitness.length; member++) {
+            order.add(member);
+        }
+        Collections.sort(order, (left, right) -> {
+            int byFitness = Double.compare(fitness[left], fitness[right]);
+            return byFitness != 0 ? byFitness : Integer.compare(left, right);
+        });
+        List<Integer> survivors = new ArrayList<Integer>();
+        for (int member : order) {
+            if (survivors.size() < 2 && !repeated[member]) {
+                survivors.add(member);
+            }
+        }
+        for (int member : order) {
+            if (survivors.size() < 2 && !survivors.contains(member)) {
+                survivors.add(member);
+            }
+        }
+        return survivors;
     }
 
     private final class Chromosome {

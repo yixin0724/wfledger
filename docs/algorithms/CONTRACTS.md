@@ -212,7 +212,11 @@ feasible start, preserving parent completion and per-VM availability. HEFT ranks
 reverse graph-topological order, not numeric Task-ID order. The GA uses a HEFT elite seed,
 topological chromosomes, GPX crossover (the first parent's prefix, then the remaining tasks in the
 second parent's order, which keeps every chromosome topological), dependency-bounded mutation,
-tournament selection, and elite replacement under the `planning.naco.ga` named stream. Operators keep
+and the paper's generational replacement (Barredo and Puente 2023, Algorithm 1) under the
+`planning.naco.ga` named stream: each generation pairs the population at random, every pair produces two
+offspring by GPX with mutation probability 0.1, and the two fittest distinct members of the four (parents
+before offspring on equal fitness) replace the pair. This 4:2 tournament keeps the best chromosome, so the
+HEFT seed is never lost. Operators keep
 the task order they produce; a non-topological child is an error, not something to re-sort. Placement
 appends to each VM as in the authors' artifact (`opFitOrden.cpp`), not the insertion policy the paper
 describes. Hand-derived evaluator and adapter oracles are
