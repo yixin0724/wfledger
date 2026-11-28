@@ -66,5 +66,8 @@ class ReadyBatchMaxMinSchedulingAlgorithmTest {
 
         List<Cloudlet> scheduled = (List<Cloudlet>) scheduler.getScheduledList();
         assertEquals(2, scheduled.get(0).getCloudletId(), "Max-Min must schedule the long task first");
+        assertEquals(0, scheduled.get(0).getVmId(), "the long task takes the lower-ID VM on a tie");
+        assertEquals(1, scheduled.get(1).getCloudletId());
+        assertEquals(1, scheduled.get(1).getVmId(), "the short task then goes to the other idle VM");
     }
 }

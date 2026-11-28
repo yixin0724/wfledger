@@ -38,6 +38,28 @@ class CwsRankMinRoundRobinSchedulingAlgorithmTest {
     }
 
     @Test
+    void vmCursorPersistsAcrossBatchesWithoutWrappingToTheFirstVm() {
+        Job t2 = job(2, 2, 10.0);
+        Job t3 = job(3, 3, 30.0);
+        Job t4 = job(4, 3, 20.0);
+        CwsRankMinRoundRobinSchedulingAlgorithm scheduler = new CwsRankMinRoundRobinSchedulingAlgorithm();
+        scheduler.setCloudletList(Arrays.asList(t3, t4));
+        scheduler.setVmList(Arrays.asList(vm(1), vm(2), vm(3)));
+
+        scheduler.run();
+        assertEquals(1, t4.getVmId());
+        assertEquals(2, t3.getVmId());
+
+        for (Object vm : scheduler.getVmList()) {
+            ((CondorVM) vm).setState(org.workflowsim.WorkflowSimTags.VM_STATUS_IDLE);
+        }
+        scheduler.setCloudletList(java.util.Collections.singletonList(t2));
+        scheduler.run();
+
+        assertEquals(3, t2.getVmId(), "a reset cursor or FCFS would choose VM 1");
+    }
+
+    @Test
     void equalRanksUseRealInputBytesNotSameJobOutputBytes() {
         Job internallySupplied = job(1, 3, 100.0);
         FileItem output = new FileItem("input-1", 100.0);

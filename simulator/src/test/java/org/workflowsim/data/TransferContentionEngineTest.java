@@ -76,6 +76,21 @@ public class TransferContentionEngineTest {
     }
 
     @Test
+    public void sharedSourceEndpointIsTheBindingLimit() {
+        TransferContentionEngine engine = new TransferContentionEngine();
+        engine.setEndpointCapacity("VM:0", 100.0);
+        engine.setEndpointCapacity("VM:1", 1000.0);
+        engine.setEndpointCapacity("VM:2", 1000.0);
+
+        engine.addTransfer(1L, 1000L, "VM:0", "VM:1", 1000.0, 0.0);
+        TransferContentionEngine.AdvanceResult second = engine.addTransfer(2L, 1000L, "VM:0", "VM:2", 1000.0, 0.0);
+
+        assertEquals(50.0, engine.currentRateBytesPerSecond(1L), 1.0e-9);
+        assertEquals(50.0, engine.currentRateBytesPerSecond(2L), 1.0e-9);
+        assertEquals(20.0, second.getNextCompletionTime(), 1.0e-9);
+    }
+
+    @Test
     public void lateArrivalSlowsExistingTransfer() {
         TransferContentionEngine engine = new TransferContentionEngine();
         engine.setEndpointCapacity("VM:0", 100.0);

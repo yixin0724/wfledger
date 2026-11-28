@@ -84,6 +84,9 @@ class ReadyBatchRoundRobinSchedulingAlgorithmTest {
         assertEquals(1, scheduler.getScheduledList().size());
         assertEquals(0, ((Cloudlet) scheduler.getScheduledList().get(0)).getVmId());
 
+        for (Vm vm : vms) {
+            ((CondorVM) vm).setState(org.workflowsim.WorkflowSimTags.VM_STATUS_IDLE);
+        }
         List<Cloudlet> cloudlets2 = new ArrayList<>();
         cloudlets2.add(new Task(2, 1000));
         scheduler.getScheduledList().clear();
