@@ -99,4 +99,32 @@ class ReadyBatchMinMinSchedulingAlgorithmTest {
 
         assertEquals(1, scheduler.getScheduledList().size());
     }
+
+    @Test
+    void equalCompletionTimesKeepTheLowerJobIdWhenItIsQueuedFirst() {
+        cloudlets.add(new Task(1, 1000));
+        cloudlets.add(new Task(2, 1000));
+        vms.add(createVm(0, 1000));
+
+        scheduler.setCloudletList(cloudlets);
+        scheduler.setVmList(vms);
+        scheduler.run();
+
+        assertEquals(1, scheduler.getScheduledList().size());
+        assertEquals(1, ((Cloudlet) scheduler.getScheduledList().get(0)).getCloudletId());
+    }
+
+    @Test
+    void equalCompletionTimesPreferTheLowerJobIdQueuedLater() {
+        cloudlets.add(new Task(2, 1000));
+        cloudlets.add(new Task(1, 1000));
+        vms.add(createVm(0, 1000));
+
+        scheduler.setCloudletList(cloudlets);
+        scheduler.setVmList(vms);
+        scheduler.run();
+
+        assertEquals(1, scheduler.getScheduledList().size());
+        assertEquals(1, ((Cloudlet) scheduler.getScheduledList().get(0)).getCloudletId());
+    }
 }

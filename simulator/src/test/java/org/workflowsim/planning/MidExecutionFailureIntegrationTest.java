@@ -140,6 +140,33 @@ class MidExecutionFailureIntegrationTest {
         assertEquals(2.21, attempt(report, 1, Cloudlet.SUCCESS).getFinishTime(), TIME);
     }
 
+    @Test
+    void anArrivalExactlyAtTheComputeFinishIsNotAFailure() throws Exception {
+        Map<Integer, DistributionSpec[]> specs = new LinkedHashMap<Integer, DistributionSpec[]>();
+        specs.put(3, new DistributionSpec[] {weibull(2.21)});
+        specs.put(8, new DistributionSpec[] {weibull(NEVER)});
+        SimulationReport report =
+                run("<job id=\"a\" name=\"a\" runtime=\"2\"/>", noop(specs), platform(1000.0, 1000.0, 0.0, 0.0));
+
+        assertEquals(0, report.getFailedJobs());
+        assertEquals(2.21, attempt(report, 1, Cloudlet.SUCCESS).getFinishTime(), TIME);
+    }
+
+    @Test
+    void anArrivalJustBeforeTheComputeFinishIsAFailure() throws Exception {
+        Map<Integer, DistributionSpec[]> specs = new LinkedHashMap<Integer, DistributionSpec[]>();
+        specs.put(3, new DistributionSpec[] {weibull(2.2)});
+        specs.put(8, new DistributionSpec[] {weibull(NEVER)});
+        SimulationReport report =
+                run("<job id=\"a\" name=\"a\" runtime=\"2\"/>", noop(specs), platform(1000.0, 1000.0, 0.0, 0.0));
+
+        assertEquals(1, report.getFailedJobs());
+        assertEquals(2.2, attempt(report, 1, Cloudlet.FAILED).getFinishTime(), TIME);
+        SimulationReport.TaskOutcome retry = attempt(report, 1, Cloudlet.SUCCESS);
+        assertEquals(2.2, retry.getStartTime(), TIME);
+        assertEquals(4.2, retry.getFinishTime(), TIME);
+    }
+
     private SimulationReport run(String body, Configurer configurer, PlatformProfile platform) throws Exception {
         Path workflow = PlanningRegressionFixtures.workflow(directory, "mid-failure.dax", body);
         SimulationConfig.Builder builder = SimulationConfig.builder(workflow.toString(), 2)
