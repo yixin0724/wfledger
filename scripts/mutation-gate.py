@@ -590,6 +590,13 @@ REGISTRY = [
         old="            if (survivors.size() < 2 && !repeated[member]) {",
         new="            if (survivors.size() < 2 && !repeated[member] && member < 2) {",
         killers="NacoPairReplacementTest"),
+    dict(
+        id="M83",
+        name="LOCAL V1 replica becomes visible at submission instead of at copy completion",
+        file="simulator/src/main/java/org/workflowsim/WorkflowDatacenter.java",
+        old="        if (fileTransferTime > 0.0) {\n            schedule(getId(), fileTransferTime, WorkflowSimTags.ENVELOPE_STAGE_IN_COMPLETE, job);",
+        new="        if (false) {\n            schedule(getId(), fileTransferTime, WorkflowSimTags.ENVELOPE_STAGE_IN_COMPLETE, job);",
+        killers="FixedEndpointLocalStageInTest"),
 ]
 
 EXPERIMENTS_REGISTRY = [
