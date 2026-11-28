@@ -262,8 +262,8 @@ Command details are in the [build guide](<../getting-started/BUILD.md>).
 - The four Python contract auditors (V1 network, V2 file lifecycle, V3 storage, online
   assignment) share one core, `_network_audit.py`. Their independence is independence from the
   Java production path, not from each other.
-- The exact Wilcoxon path is limited to 25 effective nonzero differences; the normal
-  approximation keeps its continuity and tie limitations.
+- The Wilcoxon p-value is exact up to 1000 nonzero differences; beyond that it uses a
+  tie-corrected normal approximation with the continuity correction towards zero.
 - Tick is a declared model parameter, not a numerical-convergence or network-latency calibration.
 - Five bidirectional Java package pairs remain (data/network, data.v2/utils,
   experiment.registry/scheduling, experiment.registry/utils, failure/utils);
