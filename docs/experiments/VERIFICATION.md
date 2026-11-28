@@ -269,7 +269,7 @@ round of 2026-11:
 
 | Package | Before | After |
 | --- | --- | --- |
-| planning (SHARED/LOCAL list planners, static heuristics, PSO) | 64% | 70% |
+| planning (SHARED/LOCAL list planners, static heuristics, PSO) | 64% | 80% |
 | planning.icpcp | 71% | 89% |
 | planning.greenheft | 62% | 88% |
 | planning.moheft | 57% | 85% |
