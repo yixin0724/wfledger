@@ -216,7 +216,9 @@ tournament selection, and elite replacement under the `planning.naco.ga` named s
 the task order they produce; a non-topological child is an error, not something to re-sort. Placement
 appends to each VM as in the authors' artifact (`opFitOrden.cpp`), not the insertion policy the paper
 describes. Hand-derived evaluator and adapter oracles are
-in `NacoDncEvaluatorTest` and `NacoAdapterTest`; the real LOCAL integration is in
+in `NacoDncEvaluatorTest`, `NacoDncEvaluatorContractTest` and `NacoAdapterTest`; scripted-draw operator
+oracles are in `NacoGaOperatorsScriptedTest`, and `NacoGaHeftOptimizerTest` checks that the GA reaches a
+brute-force optimum below the HEFT seed; the real LOCAL integration is in
 `NacoGaHeftIntegrationTest`. This is not the full paper experiment pipeline or an
 accuracy/optimal-makespan guarantee.
 
@@ -472,8 +474,9 @@ LOCAL runtime moves no data in that case), and byte sizes are converted to MB be
 The earliest finisher wins with
 deterministic VM-ID tie-breaking, and duplicate parent OUTPUT declarations count once per child INPUT.
 This is a static ready-DAG subset, not a full dynamic-arrival workflow model. `DheftPlannerTest`
-verifies cross-VM bandwidth, ready-wave and cycle cases; `DheftAdapterTest` verifies units, duplicate
-membership and PE filtering; `DheftIntegrationTest` verifies LOCAL PlanningContext integration.
+verifies cross-VM bandwidth, same-VM zero communication, task-ID wave order, VM-ID tie-breaking and cycle
+cases; `DheftModelValidationTest` verifies fail-fast input validation; `DheftAdapterTest` verifies units,
+`rawMI / vmMips`, duplicate membership and PE filtering; `DheftIntegrationTest` verifies LOCAL PlanningContext integration.
 M51/M52 guard minimum-bandwidth and parent-finish rules.
 
 ## Metrics and Observation Samples

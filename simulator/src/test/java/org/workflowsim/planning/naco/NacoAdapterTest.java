@@ -2,6 +2,7 @@ package org.workflowsim.planning.naco;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -55,6 +56,35 @@ class NacoAdapterTest {
         assertEquals(100.0, problem.getTask(1).getComputeSecondsByVm().get(1), 1.0e-9);
         assertEquals(100.0, new NacoDncEvaluator().heft(problem).getMakespanSeconds(), 1.0e-9);
         assertEquals(1, new NacoDncEvaluator().heft(problem).getTaskPlan(1).getVmId());
+    }
+
+    @Test
+    void edgeCountsOnlyParentOutputsNotParentInputsSharingTheChildInputName() {
+        Task parent = task(1, 1L, 1);
+        Task child = task(2, 1L, 1);
+        connect(parent, child);
+        parent.addFile(file("raw", 4_000_000.0, FileType.INPUT));
+        parent.addFile(file("made", 1_000_000.0, FileType.OUTPUT));
+        child.addFile(file("raw", 4_000_000.0, FileType.INPUT));
+        child.addFile(file("made", 1_000_000.0, FileType.INPUT));
+        List<CondorVM> vms = Collections.singletonList(vm(0, 100.0, 100L, 1));
+
+        NacoDncProblem problem = NacoAdapter.toProblem(Arrays.asList(parent, child), vms, platform(vms, 50));
+
+        assertEquals(1.0, problem.getTask(1).getEdgeMegabytesByChild().get(2), 1.0e-12);
+        assertEquals(4.0, problem.getTask(2).getInputMegabytes(), 1.0e-12);
+        assertEquals(1.0, problem.getTask(1).getOutputMegabytes(), 1.0e-12);
+    }
+
+    @Test
+    void rejectsMissingInputs() {
+        List<Task> tasks = Collections.singletonList(task(1, 1L, 1));
+        List<CondorVM> vms = Collections.singletonList(vm(0, 100.0, 100L, 1));
+        PlatformProfile platform = platform(vms, 50);
+
+        assertThrows(IllegalArgumentException.class, () -> NacoAdapter.toProblem(null, vms, platform));
+        assertThrows(IllegalArgumentException.class, () -> NacoAdapter.toProblem(tasks, null, platform));
+        assertThrows(IllegalArgumentException.class, () -> NacoAdapter.toProblem(tasks, vms, null));
     }
 
     private static Task task(int id, long length, int pes) {
