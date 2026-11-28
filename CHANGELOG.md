@@ -16,11 +16,20 @@
 - NACO's genetic operators keep the task order they produce instead of re-sorting each chromosome
   by task ID, and data volumes are in MB to match speeds in MB/s (they were 8 times too large).
 - `CARBON_WINDOW_DEFER` dispatches strict FCFS in ready-queue order, as documented.
+- CaWoSched's exact single-VM plan is chosen by carbon excess over the whole horizon. It used to
+  compare cost only up to the last task, so it could return a plan that ends early and pays for idle
+  power afterwards.
+- GreenHEFT rejects negative or non-finite edge communication times.
 
 ### Simulation model
 
 - The carbon budget charges each running Job its own VM's dynamic power, not the first VM's.
 - Under LOCAL storage with fixed endpoints, the declared source bandwidth limits external reads.
+- Space-shared cloudlets finish when no instruction remains. They used to finish once less than one
+  whole MI remained, up to one MI early whenever another event split a run.
+- SHARED input time sums the bytes of all input files before dividing by the storage rate, in the
+  planners and at run time. Per-file division could land just below a whole MI, so a planned start
+  could differ from the run by one MI.
 
 ### Inputs
 
