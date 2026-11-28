@@ -237,6 +237,46 @@ no `coreCount`, `readBytes`, or `writtenBytes`; these values are unknown, not ze
 inferred from file sizes. The three input families stay separate (see
 [datasets](<../../datasets/README.md>)).
 
+## 6a. Definition of done for an algorithm
+
+A scheduling or planning algorithm counts as verified only when every layer below holds. Passing the
+build alone is not evidence of correctness.
+
+1. **Contract.** Its rule, tie-breaks, and every departure from the paper or official code are written
+   in [CONTRACTS.md](<../algorithms/CONTRACTS.md>) or [paper reproductions](<PAPER_REPRODUCTIONS.md>).
+2. **Hand-derived anchor.** At least one multi-task, multi-VM case whose full schedule (VM, start,
+   finish, makespan) is derived by hand or by an independent script written from the paper, and, where
+   the paper prints one, its worked example. Single-task or validity-only tests do not count.
+3. **Discriminating cases.** For every rule that a plausible wrong rule could replace (ordering,
+   tie-break, cursor, rounding, budget consumption), a case where the right and wrong rule give
+   different results.
+4. **Schedule oracle.** Randomized runs pass
+   [ScheduleInvariants](<../../simulator/src/test/java/org/workflowsim/verification/ScheduleInvariants.java>):
+   each task succeeds once, precedence holds, single-PE space-shared VMs never overlap, no task runs
+   faster than its VM allows, and per-VM energy equals `P_idle·T + (P_max−P_idle)·busy`.
+   [RandomizedScheduleInvariantsTest](<../../simulator/src/test/java/org/workflowsim/verification/RandomizedScheduleInvariantsTest.java>)
+   covers the SHARED, LOCAL and online families, both file systems, and NOOP/CRCH failures.
+5. **Plan–run agreement.** Static planners whose plan the runtime replays agree with the run within
+   one completion guard (`tick + tick/10`) per task on random DAGs.
+6. **Independent reference.** Where an exact or reference solution exists (exact DP, brute force,
+   scipy, official code), random small instances agree with it.
+7. **Mutation evidence.** PIT test strength for its package is recorded below, and the surviving
+   mutants have been triaged as equivalent, unreachable, or covered by a new test.
+8. **Registered canary.** Research-critical decisions have a semantic canary in the mutation gate.
+
+PIT test strength (killed ÷ covered, unit tests only, `-Ppitest`), before and after the verification
+round of 2026-11:
+
+| Package | Before | After |
+| --- | --- | --- |
+| planning (SHARED/LOCAL list planners, static heuristics, PSO) | 64% | 70% |
+| planning.icpcp | 71% | 89% |
+| planning.greenheft | 62% | 88% |
+| planning.moheft | 57% | 85% |
+| planning.dvfs | 67% | 91% |
+| scheduling | 71% | 85% |
+| scheduling.ebpsm | 66% | 88% |
+
 ## 7. Gate commands
 
 ```bash
@@ -245,6 +285,8 @@ make quality-gate                                                   # Maven + Py
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-study-verifiers.py   # auditor self-tests
 python3 -B scripts/check-dataset-indexes.py                         # dataset indexes (paths and sizes)
 python3 -B scripts/mutation-gate.py --all-modules --output <new>.json   # registered mutants
+mvn -Ppitest -pl :workflowsim test-compile org.pitest:pitest-maven:mutationCoverage \
+  -Dpitest.targetClasses='org.workflowsim.<package>.*' -Dpitest.targetTests='org.workflowsim.*'   # PIT, one package
 ```
 
 Command details are in the [build guide](<../getting-started/BUILD.md>).

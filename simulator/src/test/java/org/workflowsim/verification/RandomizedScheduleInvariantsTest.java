@@ -156,6 +156,64 @@ class RandomizedScheduleInvariantsTest {
     }
 
     @Test
+    void contentionAndCoherentDataModelsKeepSchedulesValid() throws Exception {
+        Random cases = new Random(6L);
+        int runs = 0;
+        for (int index = 0; index < CASES; index++) {
+            long seed = cases.nextLong();
+            RandomCase dag = RandomCase.generate(seed);
+            Path workflow = dag.write(directory.resolve("data-" + index + ".dax"));
+            for (DataMovementModel model : new DataMovementModel[] {
+                DataMovementModel.preExecutionTransferDelayV1(),
+                DataMovementModel.preExecutionTransferDelayWithContentionV1(),
+                DataMovementModel.fatTreeContentionV1()
+            }) {
+                for (PlanningAlgorithm planner :
+                        new PlanningAlgorithm[] {PlanningAlgorithm.LOCAL_HEFT, PlanningAlgorithm.LOCAL_PEFT}) {
+                    SimulationConfig config = SimulationConfig.builder(workflow.toString(), dag.vmCount)
+                            .planningAlgorithm(planner)
+                            .schedulingAlgorithm(SchedulingAlgorithm.STATIC)
+                            .fileSystem(ReplicaCatalog.FileSystem.LOCAL)
+                            .dataMovementModel(model)
+                            .runtimeReferenceMips(1000.0)
+                            .cloudSimMinEventIntervalSeconds(0.001)
+                            .randomSeed(seed)
+                            .build();
+                    SimulationReport report = new SimulationRunner().run(config, dag.localPlatform(model));
+                    String context = planner + "/" + model.getKind() + " case " + index + " seed " + seed;
+                    assertTrue(report.isWorkflowCompletedSuccessfully(), context);
+                    ScheduleInvariants.assertValid(report, context);
+                    runs++;
+                }
+            }
+            for (DataMovementModel model : new DataMovementModel[] {
+                DataMovementModel.coherentFileDataflowV2(),
+                DataMovementModel.coherentFileDataflowNoContentionV2(),
+                DataMovementModel.coherentStorageDataflowV3(),
+                DataMovementModel.coherentStorageDataflowNoContentionV3()
+            }) {
+                boolean storage = model.getKind().name().contains("STORAGE");
+                SimulationConfig config = SimulationConfig.builder(workflow.toString(), dag.vmCount)
+                        .planningAlgorithm(PlanningAlgorithm.INVALID)
+                        .schedulingAlgorithm(SchedulingAlgorithm.STATIC)
+                        .fileSystem(storage ? ReplicaCatalog.FileSystem.SHARED : ReplicaCatalog.FileSystem.LOCAL)
+                        .dataflowAssignment(org.workflowsim.data.v2.DataflowAssignmentConfig.onlineNominal())
+                        .dataMovementModel(model)
+                        .runtimeReferenceMips(1000.0)
+                        .cloudSimMinEventIntervalSeconds(0.001)
+                        .randomSeed(seed)
+                        .build();
+                SimulationReport report = new SimulationRunner().run(config, dag.coherentPlatform(storage));
+                String context = model.getKind() + " case " + index + " seed " + seed;
+                assertTrue(report.isWorkflowCompletedSuccessfully(), context);
+                ScheduleInvariants.assertValid(report, context);
+                runs++;
+            }
+        }
+        assertEquals(CASES * 10, runs);
+    }
+
+    @Test
     void failuresWithRetryOrCheckpointRecoveryKeepSchedulesValid() throws Exception {
         Random cases = new Random(5L);
         int failed = 0;
@@ -345,6 +403,49 @@ class RandomizedScheduleInvariantsTest {
             xml.append("</adag>");
             Files.write(target, xml.toString().getBytes(StandardCharsets.UTF_8));
             return target;
+        }
+
+        PlatformProfile localPlatform(DataMovementModel model) {
+            PlatformProfile.Builder builder = PlatformProfile.builder("random-local-" + vmCount);
+            for (int vm = 0; vm < vmCount; vm++) {
+                builder.addHost(new PlatformProfile.HostSpec(vm, 1, vmMips[vm], 2048, 10_000L, 1_000_000L));
+                builder.addVm(new PlatformProfile.VmSpec(
+                        vm,
+                        vmMips[vm],
+                        1,
+                        512,
+                        100L,
+                        10_000L,
+                        "Xen",
+                        PlatformProfile.CloudletSchedulerMode.SPACE_SHARED));
+                builder.pinVmToHost(vm, vm);
+            }
+            if (model.isFatTreeContentionV1()) {
+                builder.networkTopology(org.workflowsim.network.NetworkTopologySpec.fatTree(4, 100.0));
+            }
+            return builder.build();
+        }
+
+        PlatformProfile coherentPlatform(boolean storage) {
+            PlatformProfile.Builder builder = PlatformProfile.builder("random-coherent-" + vmCount);
+            for (int vm = 0; vm < vmCount; vm++) {
+                builder.addHost(new PlatformProfile.HostSpec(vm, 1, vmMips[vm], 2048, 10_000L, 1_000_000L));
+                builder.addVm(new PlatformProfile.VmSpec(
+                        vm,
+                        vmMips[vm],
+                        1,
+                        512,
+                        100L,
+                        10_000L,
+                        "Xen",
+                        PlatformProfile.CloudletSchedulerMode.SPACE_SHARED));
+                builder.pinVmToHost(vm, vm);
+            }
+            builder.addHost(new PlatformProfile.HostSpec(100, 1, 1000.0, 2048, 10_000L, 1_000_000L));
+            if (storage) {
+                builder.sourceStorage(org.workflowsim.data.v2.DataflowStorageSpec.of(100, 1, 0.5, 2));
+            }
+            return builder.build();
         }
 
         PlatformProfile platform(boolean powered) {
