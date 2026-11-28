@@ -101,7 +101,7 @@ real-cluster performance.
 | Official artifact | [iScOp-uniovi/Paper_NACO_Barredo_2023](https://github.com/iScOp-uniovi/Paper_NACO_Barredo_2023), commit [`b2f42bed2584022433dfe270612fe777ec8d1f58`](https://github.com/iScOp-uniovi/Paper_NACO_Barredo_2023/tree/b2f42bed2584022433dfe270612fe777ec8d1f58) |
 | License | [MIT for source code](https://github.com/iScOp-uniovi/Paper_NACO_Barredo_2023/blob/b2f42bed2584022433dfe270612fe777ec8d1f58/LICENSE-MIT); datasets use the separately declared ODC-By terms |
 | Platform classes | `org.workflowsim.planning.naco` DNC evaluator, `NacoGaHeftOptimizer`, `NacoGaOperators`, `NacoAdapter`, and `NacoGaHeftPlanningAlgorithm` |
-| Verification | `NacoDncEvaluatorTest`, `NacoAdapterTest`, `NacoGaOperatorsTest`, `NacoGaHeftOptimizerTest`, and `NacoGaHeftIntegrationTest`; M37/M38 |
+| Verification | `NacoDncEvaluatorTest`, `NacoDncEvaluatorContractTest`, `NacoAdapterTest`, `NacoGaOperatorsTest`, `NacoGaOperatorsScriptedTest`, `NacoModelValidationTest`, `NacoGaHeftOptimizerTest`, and `NacoGaHeftIntegrationTest`; M37/M38 |
 | Status | `VERIFIED_HYBRID_CORE` for the DNC + elite GA/HEFT + GPX/mutation/replacement subset |
 
 The implementation evaluates compute, disk-read, disk-write, and cross-host communication time;
@@ -277,7 +277,7 @@ interval, so Algorithm 3's downtime end `Y` and its wait-for-the-failed-VM branc
 |---|---|
 | Official source | WorkflowSim `DHEFTPlanningAlgorithm`, [source file](https://github.com/WorkflowSim/WorkflowSim-1.0/blob/master/sources/org/workflowsim/planning/DHEFTPlanningAlgorithm.java), Apache License 2.0 |
 | Platform classes | `org.workflowsim.planning.dheft` and `DheftPlanningAlgorithm` |
-| Verification | `DheftPlannerTest`, `DheftAdapterTest`, `DheftIntegrationTest`; M51/M52 |
+| Verification | `DheftPlannerTest`, `DheftAdapterTest`, `DheftModelValidationTest`, `DheftIntegrationTest`; M51/M52 |
 | Status | `VERIFIED_DHEFT_CORE` for ready-task EFT with pairwise minimum bandwidth |
 
 DHEFT schedules the complete current ready wave before releasing children unlocked by that wave.
