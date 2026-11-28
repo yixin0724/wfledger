@@ -38,6 +38,8 @@ public class WorkflowSimTags {
 
     public static final int COHERENT_DATAFLOW_CHECK = BASE + 10;
 
+    public static final int ENVELOPE_STAGE_IN_COMPLETE = BASE + 11;
+
     private WorkflowSimTags() {
         throw new UnsupportedOperationException("WorkflowSim Tags cannot be instantiated");
     }

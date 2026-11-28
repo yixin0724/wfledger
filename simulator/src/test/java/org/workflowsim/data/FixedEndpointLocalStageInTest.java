@@ -47,6 +47,45 @@ class FixedEndpointLocalStageInTest {
         }
     }
 
+    @Test
+    void aReplicaStillBeingCopiedCannotServeAJobSubmittedAtTheSameInstant() throws Exception {
+        for (DataMovementModel model : new DataMovementModel[] {
+            DataMovementModel.fixedEndpointNoContention(1000.0, 0.0, 1.0), DataMovementModel.legacyWorkflowsimV1()
+        }) {
+            Path workflow = directory.resolve("shared-input-" + model.getKind() + ".dax");
+            Files.write(
+                    workflow,
+                    ("<adag version=\"3.3\" count=\"2\">"
+                                    + "<job id=\"a\" name=\"a\" runtime=\"1\">"
+                                    + "<uses file=\"big\" link=\"input\" size=\"100000000\"/></job>"
+                                    + "<job id=\"b\" name=\"b\" runtime=\"1\">"
+                                    + "<uses file=\"big\" link=\"input\" size=\"100000000\"/></job></adag>")
+                            .getBytes(StandardCharsets.UTF_8));
+            SimulationConfig config = SimulationConfig.builder(workflow.toString(), 2)
+                    .schedulingAlgorithm(Parameters.SchedulingAlgorithm.FCFS)
+                    .fileSystem(ReplicaCatalog.FileSystem.LOCAL)
+                    .dataMovementModel(model)
+                    .runtimeReferenceMips(1000.0)
+                    .randomSeed(7L)
+                    .build();
+            PlatformProfile platform = PlatformProfiles.homogeneousLocal("same-instant-replica", 2);
+
+            SimulationReport report = new SimulationRunner().run(config, platform);
+
+            double sourceRate = model.getKind() == DataMovementModel.Kind.LEGACY_WORKFLOWSIM_V1 ? 1000.0 : 1.0;
+            for (SimulationReport.JobOutcome job : report.getJobs()) {
+                if (job.getClassType() == 2) {
+                    assertEquals(
+                            100.0 / sourceRate + 1.0,
+                            job.getExecutionTime(),
+                            1.0e-6,
+                            model.getKind() + " Job " + job.getJobId()
+                                    + " must read from SOURCE, not a copy in flight");
+                }
+            }
+        }
+    }
+
     private SimulationReport run(double sourceMbPerSecond) throws Exception {
         Path workflow = directory.resolve("source-" + sourceMbPerSecond + ".dax");
         Files.write(

@@ -31,6 +31,9 @@
 
 - The carbon budget charges each running Job its own VM's dynamic power, not the first VM's.
 - Under LOCAL storage with fixed endpoints, the declared source bandwidth limits external reads.
+- Under LOCAL storage with the legacy or fixed-endpoint model, a VM holds a replica once its input
+  read finishes, not as soon as the read is estimated. A Job submitted at the same instant used to read
+  from a copy still in flight.
 - Space-shared cloudlets finish when no instruction remains. They used to finish once less than one
   whole MI remained, up to one MI early whenever another event split a run.
 - SHARED input time sums the bytes of all input files before dividing by the storage rate, in the

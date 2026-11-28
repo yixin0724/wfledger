@@ -486,6 +486,7 @@ public class WorkflowDatacenter extends Datacenter {
             }
             double fileTransferTime = resolveComputeJobTransferSeconds(job);
             submitJobToScheduler(job, vm, fileTransferTime, ack);
+            scheduleEnvelopeReplicaRegistration(job, fileTransferTime);
         } catch (Exception e) {
             throw new IllegalStateException(getName() + " could not submit a workflow Job", e);
         }
@@ -590,6 +591,40 @@ public class WorkflowDatacenter extends Datacenter {
             default:
                 break;
         }
+    }
+
+    private void scheduleEnvelopeReplicaRegistration(Job job, double fileTransferTime) throws Exception {
+        if (job.getClassType() != ClassType.COMPUTE.value
+                || ReplicaCatalog.getFileSystem() != ReplicaCatalog.FileSystem.LOCAL
+                || dataMovementModel.usesCoherentDataflowRuntime()
+                || dataMovementModel.isPreExecutionTransferDelayV1()
+                || dataMovementModel.isPreExecutionTransferDelayWithContentionV1()
+                || dataMovementModel.isFatTreeContentionV1()) {
+            return;
+        }
+        if (fileTransferTime > 0.0) {
+            schedule(getId(), fileTransferTime, WorkflowSimTags.ENVELOPE_STAGE_IN_COMPLETE, job);
+        } else {
+            registerStageInReplicasForComputeJob(job);
+        }
+    }
+
+    @Override
+    protected void processOtherEvent(SimEvent ev) {
+        if (ev != null && ev.getTag() == WorkflowSimTags.ENVELOPE_STAGE_IN_COMPLETE) {
+            Job job = (Job) ev.getData();
+            if (job.getCloudletStatus() == Cloudlet.FAILED) {
+                return;
+            }
+            try {
+                registerStageInReplicasForComputeJob(job);
+            } catch (Exception exception) {
+                throw new IllegalStateException(
+                        getName() + " could not register the inputs of Job " + job.getCloudletId(), exception);
+            }
+            return;
+        }
+        super.processOtherEvent(ev);
     }
 
     private double resolveComputeJobTransferSeconds(Job job) throws Exception {
@@ -921,7 +956,6 @@ public class WorkflowDatacenter extends Datacenter {
             throw new IllegalStateException(
                     "Required input file '" + file.getName() + "' has no usable fixed-endpoint replica");
         }
-        ReplicaCatalog.addFileToStorage(file.getName(), destination);
         return best;
     }
 
@@ -959,9 +993,7 @@ public class WorkflowDatacenter extends Datacenter {
 
     private double legacyProcessDataStageInForComputeJob(List<FileItem> requiredFiles, Job job) throws Exception {
 
-        double time = estimateTransferSecondsForFiles(requiredFiles, job);
-        registerStageInReplicasForComputeJob(job);
-        return time;
+        return estimateTransferSecondsForFiles(requiredFiles, job);
     }
 
     @Override
