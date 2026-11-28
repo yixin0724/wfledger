@@ -56,6 +56,32 @@ class CaWoSchedExactOptimizerTest {
         assertEquals(2.3, exact.getTaskPlan(6).getStartSeconds(), 1.0e-9);
     }
 
+    @Test
+    void exactPlanAccountsForIdleExcessAfterTheLastTask() {
+        List<CaWoSchedTask> tasks = Arrays.asList(
+                new CaWoSchedTask(1, 0, 0, 3.0, 10.0, 40.0, Collections.<Integer>emptyList()),
+                new CaWoSchedTask(2, 0, 1, 3.0, 10.0, 30.0, Collections.<Integer>emptyList()),
+                new CaWoSchedTask(3, 0, 2, 2.0, 10.0, 20.0, Collections.<Integer>emptyList()));
+        List<PlatformProfile.CarbonWindow> windows = Arrays.asList(
+                new PlatformProfile.CarbonWindow(0.0, 3.0, 10.0),
+                new PlatformProfile.CarbonWindow(3.0, 5.0, 10.0),
+                new PlatformProfile.CarbonWindow(5.0, 7.0, 20.0),
+                new PlatformProfile.CarbonWindow(7.0, 9.0, 0.0),
+                new PlatformProfile.CarbonWindow(9.0, 10.0, 40.0),
+                new PlatformProfile.CarbonWindow(10.0, 13.0, 0.0));
+        CaWoSchedPlanner planner = new CaWoSchedPlanner(tasks, windows, 13.0);
+
+        CaWoSchedPlan exact = planner.planExactSingleProcessor();
+
+        assertEquals(
+                180.0,
+                exact.getCarbonExcessWattSeconds(),
+                1.0e-9,
+                "starts (4, 7, 10) cost 180; finishing early at 8 costs 160 before and 40 after the last task");
+        assertTrue(exact.getCarbonExcessWattSeconds()
+                <= planner.plan(CaWoSchedPlanner.Score.SLACK).getCarbonExcessWattSeconds() + 1.0e-9);
+    }
+
     private static double enumerateOptimalCost(
             CaWoSchedTask first, CaWoSchedTask second, List<PlatformProfile.CarbonWindow> windows) {
         double best = Double.POSITIVE_INFINITY;

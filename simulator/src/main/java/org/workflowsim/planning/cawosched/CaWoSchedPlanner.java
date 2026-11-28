@@ -117,9 +117,12 @@ public final class CaWoSchedPlanner {
             }
         }
         DpState best = null;
+        double bestCost = Double.POSITIVE_INFINITY;
         for (DpState state : states.values()) {
-            if (best == null || state.cost < best.cost - EPSILON) {
+            double cost = carbonExcessWattSeconds(taskPlans(state.starts));
+            if (best == null || cost < bestCost - EPSILON) {
                 best = state;
+                bestCost = cost;
             }
         }
         List<Integer> decisionOrder = new ArrayList<Integer>();

@@ -163,7 +163,8 @@ instead of the declared windows, and LS accepts only strictly carbon-improving l
 `CommunicationEnhancedPlan` adds explicitly declared link activities and per-edge durations for
 cross-VM dependencies. `planExactSingleProcessor()` performs exact DP for up to six ordered
 activities, validated against independent integer-start enumeration and a hand-derived six-activity
-non-integral block. Its non-integral branch generates candidates from every block length up to the
+non-integral block. States are keyed by the last finish and carry the cost up to it; the final choice
+compares complete-horizon cost, because idle excess after the last task depends on where it ends. Its non-integral branch generates candidates from every block length up to the
 activity count; the three-task cap remains specific to heuristic R refinement. The `CAWOSCHED_SLACK` and
 `CAWOSCHED_PRESSURE` labels use the same SHARED HEFT base and enable absolute planned starts via
 `StaticSchedulePlan.withStartTimeEnforcement()` and the deferral-aware `StaticSchedulingAlgorithm`;
