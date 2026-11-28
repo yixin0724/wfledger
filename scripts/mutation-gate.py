@@ -576,6 +576,20 @@ REGISTRY = [
         old="        double deviation = Math.max(0.0, Math.abs(positiveRank - mean) - 0.5);",
         new="        double deviation = Math.abs(positiveRank - mean) + 0.5;",
         killers="PairedWilcoxonSignificanceTest"),
+    dict(
+        id="M81",
+        name="CaWoSched local search keeps scanning after the first improving move",
+        file="simulator/src/main/java/org/workflowsim/planning/cawosched/CaWoSchedPlanner.java",
+        old="                            improved = true;\n                            break;",
+        new="                            improved = true;",
+        killers="CaWoSchedLocalSearchAndExactTest"),
+    dict(
+        id="M82",
+        name="NACO pair replacement keeps the parents instead of the fittest two",
+        file="simulator/src/main/java/org/workflowsim/planning/naco/NacoGaHeftOptimizer.java",
+        old="            if (survivors.size() < 2 && !repeated[member]) {",
+        new="            if (survivors.size() < 2 && !repeated[member] && member < 2) {",
+        killers="NacoPairReplacementTest"),
 ]
 
 EXPERIMENTS_REGISTRY = [
