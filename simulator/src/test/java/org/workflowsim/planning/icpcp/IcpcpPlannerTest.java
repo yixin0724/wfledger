@@ -221,6 +221,30 @@ class IcpcpPlannerTest {
                         new IcpcpProblem(Arrays.asList(first, second), 5.0, 1.0, Collections.singletonMap(0, 1.0))));
     }
 
+    @Test
+    void latestFinishTimesAcceptAPathThatAMakespanCheckWouldReject() {
+        Map<Integer, Double> t1 = costs(6.0, 4.0);
+        Map<Integer, Double> t2 = costs(4.0, 1.0);
+        Map<Integer, Double> t3 = costs(2.0, 3.0);
+        Map<Integer, Double> t4 = costs(4.0, 3.0);
+        Map<Integer, Double> t5 = costs(3.0, 3.0);
+        List<IcpcpTask> tasks = Arrays.asList(
+                task(1, t1, none(), edges(2, 2.0)),
+                task(2, t2, Collections.singletonList(1), edges(3, 1.0)),
+                task(3, t3, Collections.singletonList(2), edges()),
+                task(4, t4, none(), edges(5, 3.0)),
+                task(5, t5, Collections.singletonList(4), edges()));
+
+        IcpcpSchedule schedule = new IcpcpPlanner(new IcpcpProblem(tasks, 8.0, 1.0, costs(2.0, 1.0))).schedule();
+
+        assertPlan(schedule, 1, 1, 0.0, 4.0);
+        assertPlan(schedule, 2, 1, 4.0, 5.0);
+        assertPlan(schedule, 3, 1, 5.0, 8.0);
+        assertPlan(schedule, 4, 0, 0.0, 4.0);
+        assertPlan(schedule, 5, 0, 4.0, 7.0);
+        assertEquals(22.0, schedule.getTotalCost(), 1.0e-9);
+    }
+
     private static IcpcpTask task(
             int id, Map<Integer, Double> compute, List<Integer> parents, Map<Integer, Double> tt) {
         return new IcpcpTask(id, compute, parents, tt);

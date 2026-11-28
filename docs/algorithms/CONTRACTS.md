@@ -285,7 +285,11 @@ parents of every assigned path task are then processed recursively, as in the pa
 
 `AssignPath` places the whole path consecutively on one VM at one position of that VM's existing task
 sequence, recomputes the schedule, and accepts the candidate only if every assigned task — the path and
-the tasks already on any VM — finishes by its LFT and the makespan meets the deadline. Among applicable
+the tasks already on any VM — finishes by its LFT. The check is on assigned tasks only, as in the paper:
+the schedule estimate still charges transfers between not-yet-assigned tasks, so its makespan can exceed
+the deadline while every assigned task meets its LFT, and requiring the makespan instead would reject
+feasible paths (in `latestFinishTimesAcceptAPathThatAMakespanCheckWouldReject` it would leave the
+instance unschedulable; the final makespan there equals the deadline, 8 s). Among applicable
 candidates it chooses the minimum incremental billed cost, then the lower VM ID, then the earlier
 position. Cost per VM is `ceil((lastFinish-firstStart)/billingPeriod) * billingPeriod * vmCostPerSecond`;
 the current adapter uses a one-second billing period.
