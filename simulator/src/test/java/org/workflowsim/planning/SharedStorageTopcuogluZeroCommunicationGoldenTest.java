@@ -57,6 +57,101 @@ class SharedStorageTopcuogluZeroCommunicationGoldenTest {
         assertSchedule(trace);
     }
 
+    @Test
+    void sharedStorageDlsReproducesTheHandDerivedMedianLevelSchedule() {
+        SharedStorageDlsPlanningAlgorithm planner =
+                new SharedStorageDlsPlanningAlgorithm(context(Parameters.PlanningAlgorithm.SHARED_STORAGE_DLS));
+        planner.setTaskList(graph());
+        planner.setVmList(vms());
+        planner.run();
+
+        SharedStorageDagPlanTrace trace = planner.getLastPlanTrace();
+        double[] staticLevel = {33.0, 26.0, 19.5, 26.0, 25.5, 19.5, 14.0, 13.0, 19.5, 10.5};
+        int[] order = {1, 2, 5, 3, 4, 6, 8, 9, 7, 10};
+        double[] dynamicLevel = {32.79, 18.79, 6.79, 18.79, 18.29, 6.29, -4.21, -6.71, 5.79, -12.21};
+        for (int index = 0; index < P1.length; index++) {
+            SharedStorageDagPlanTrace.TaskPlan plan = trace.getTaskPlan(index + 1);
+            String subject = "task " + (index + 1);
+            assertEquals(staticLevel[index], plan.getUpwardRankSeconds(), EPSILON, subject + " static level");
+            assertEquals(Integer.valueOf(order[index]), plan.getDlsSelectionOrder(), subject + " order");
+            assertEquals(dynamicLevel[index], plan.getDlsDynamicLevelAtSelection(), EPSILON, subject + " level");
+        }
+        assertWindows(
+                trace,
+                new int[] {1, 1, 0, 2, 3, 3, 2, 3, 1, 1},
+                new double[] {0.21, 7.21, 7.21, 7.21, 7.21, 13.21, 18.21, 19.71, 13.71, 22.71},
+                new double[] {7.21, 13.71, 18.21, 13.71, 13.21, 19.71, 21.71, 22.21, 22.71, 33.21},
+                33.21);
+    }
+
+    @Test
+    void sharedStorageEtfReproducesTheHandDerivedEarliestStartSchedule() {
+        SharedStorageEtfPlanningAlgorithm planner =
+                new SharedStorageEtfPlanningAlgorithm(context(Parameters.PlanningAlgorithm.SHARED_STORAGE_ETF));
+        planner.setTaskList(graph());
+        planner.setVmList(vms());
+        planner.run();
+
+        SharedStorageDagPlanTrace trace = planner.getLastPlanTrace();
+        int[] order = {1, 2, 5, 3, 4, 6, 7, 9, 8, 10};
+        double[] start = {0.21, 14.21, 14.21, 14.21, 14.21, 19.71, 20.21, 27.21, 27.21, 45.21};
+        for (int index = 0; index < P1.length; index++) {
+            SharedStorageDagPlanTrace.TaskPlan plan = trace.getTaskPlan(index + 1);
+            String subject = "task " + (index + 1);
+            assertEquals(UPWARD[index], plan.getUpwardRankSeconds(), EPSILON, subject + " b-level");
+            assertEquals(Integer.valueOf(order[index]), plan.getEtfSelectionOrder(), subject + " order");
+            assertEquals(start[index], plan.getEtfEarliestStartAtSelection(), EPSILON, subject + " selection start");
+        }
+        assertWindows(
+                trace,
+                new int[] {0, 0, 3, 1, 2, 3, 2, 1, 0, 0},
+                start,
+                new double[] {14.21, 27.21, 19.71, 20.71, 20.21, 26.21, 23.71, 29.71, 45.21, 66.21},
+                66.21);
+    }
+
+    @Test
+    void sharedStoragePeftReproducesTheHandDerivedOptimisticCostSchedule() {
+        SharedStoragePeftPlanningAlgorithm planner =
+                new SharedStoragePeftPlanningAlgorithm(context(Parameters.PlanningAlgorithm.SHARED_STORAGE_PEFT));
+        planner.setTaskList(graph());
+        planner.setVmList(vms());
+        planner.run();
+
+        SharedStorageDagPlanTrace trace = planner.getLastPlanTrace();
+        double[] rankOct = {26.0, 19.5, 14.0, 19.5, 19.5, 13.0, 10.5, 10.5, 10.5, 0.0};
+        int[] order = {1, 2, 5, 3, 4, 6, 7, 8, 9, 10};
+        double[] score = {33.21, 33.21, 32.21, 33.21, 32.71, 32.71, 32.21, 32.71, 39.21, 39.21};
+        for (int index = 0; index < P1.length; index++) {
+            SharedStorageDagPlanTrace.TaskPlan plan = trace.getTaskPlan(index + 1);
+            String subject = "task " + (index + 1);
+            assertEquals(rankOct[index], plan.getPeftRankOctSeconds(), EPSILON, subject + " rank_oct");
+            assertEquals(rankOct[index], plan.getPeftOptimisticCostAtSelectedVmSeconds(), EPSILON, subject + " OCT");
+            assertEquals(Integer.valueOf(order[index]), plan.getPeftSelectionOrder(), subject + " order");
+            assertEquals(score[index], plan.getPeftEftPlusOptimisticCostSeconds(), EPSILON, subject + " OEFT");
+        }
+        assertWindows(
+                trace,
+                new int[] {1, 1, 0, 2, 3, 3, 1, 2, 3, 1},
+                new double[] {0.21, 7.21, 7.21, 7.21, 7.21, 13.21, 18.21, 19.71, 19.71, 28.71},
+                new double[] {7.21, 13.71, 18.21, 13.71, 13.21, 19.71, 21.71, 22.21, 28.71, 39.21},
+                39.21);
+    }
+
+    private static void assertWindows(
+            SharedStorageDagPlanTrace trace, int[] vm, double[] start, double[] finish, double expectedMakespan) {
+        double makespan = 0.0;
+        for (int index = 0; index < P1.length; index++) {
+            SharedStorageDagPlanTrace.TaskPlan plan = trace.getTaskPlan(index + 1);
+            String subject = "task " + (index + 1);
+            assertEquals(vm[index], plan.getVmId(), subject + " VM");
+            assertEquals(start[index], plan.getPlannedStartSeconds(), EPSILON, subject + " start");
+            assertEquals(finish[index], plan.getPlannedFinishSeconds(), EPSILON, subject + " finish");
+            makespan = Math.max(makespan, plan.getPlannedFinishSeconds());
+        }
+        assertEquals(expectedMakespan, makespan, EPSILON);
+    }
+
     private static void assertSchedule(SharedStorageDagPlanTrace trace) {
         double makespan = 0.0;
         for (int index = 0; index < P1.length; index++) {
