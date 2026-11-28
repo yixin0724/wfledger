@@ -276,6 +276,11 @@ round of 2026-11:
 | planning.dvfs | 67% | 91% |
 | scheduling | 71% | 85% |
 | scheduling.ebpsm | 66% | 88% |
+| planning.cawosched | 53% | 77% |
+| planning.timed | 58% | 88% |
+| planning.dheft | 66% | 91% |
+| planning.naco | 63% | 94% |
+| failure | 60% | 97% |
 
 ## 7. Gate commands
 
