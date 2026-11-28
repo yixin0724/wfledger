@@ -69,8 +69,11 @@ class PlanningPeCompatibilityTest {
             assertEquals(8, child.getVmId(), algorithm.name());
 
             assertEquals(3.0, planner.meanComputeSeconds(child), EPSILON, algorithm.name());
-            assertTrue(Double.isFinite(planner.upwardRankOf(root)), algorithm.name());
-            assertTrue(Double.isFinite(planner.upwardRankOf(child)), algorithm.name());
+            assertEquals(1.5, planner.meanComputeSeconds(root), EPSILON, algorithm.name());
+            assertEquals(1.0, planner.meanCommunicationSeconds(root, child), EPSILON, algorithm.name());
+            assertEquals(5.5, planner.upwardRankOf(root), EPSILON, algorithm.name());
+            assertEquals(3.0, planner.upwardRankOf(child), EPSILON, algorithm.name());
+            List<CondorVM> machines = planner.vms();
             if (planner instanceof LocalPeftPlanningAlgorithm) {
                 LocalPeftPlanningAlgorithm peft = (LocalPeftPlanningAlgorithm) planner;
                 assertEquals(
@@ -78,12 +81,25 @@ class PlanningPeCompatibilityTest {
                         peft.priorityOf(child),
                         EPSILON,
                         "exit OCT is zero; incompatible entries must not pollute the mean");
-                assertTrue(Double.isFinite(peft.priorityOf(root)));
+                assertEquals(4.0, peft.optimisticCostOf(root, machines.get(0)), EPSILON);
+                assertEquals(3.0, peft.optimisticCostOf(root, machines.get(1)), EPSILON);
+                assertEquals(3.5, peft.priorityOf(root), EPSILON);
             }
             if (planner instanceof LocalCpopPlanningAlgorithm) {
-
+                LocalCpopPlanningAlgorithm cpop = (LocalCpopPlanningAlgorithm) planner;
+                assertEquals(Arrays.asList(1, 2), cpop.getCriticalPathTaskIds());
+                assertEquals(Integer.valueOf(8), cpop.getCriticalProcessorVmId());
+                assertEquals(2.5, cpop.downwardRankOf(child), EPSILON);
                 assertEquals(8, root.getVmId());
+                assertEquals(55.1, root.getStaticScheduleStartTime(), EPSILON);
+                assertEquals(57.1, planner.plannedFinishOf(root).doubleValue(), EPSILON);
+            } else {
+                assertEquals(3, root.getVmId(), algorithm.name());
+                assertEquals(55.1, root.getStaticScheduleStartTime(), EPSILON, algorithm.name());
+                assertEquals(56.1, planner.plannedFinishOf(root).doubleValue(), EPSILON, algorithm.name());
             }
+            assertEquals(57.1, child.getStaticScheduleStartTime(), EPSILON, algorithm.name());
+            assertEquals(60.1, planner.plannedFinishOf(child).doubleValue(), EPSILON, algorithm.name());
         }
     }
 
