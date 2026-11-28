@@ -50,12 +50,13 @@ public final class IcpcpAdapter {
         double storageRate = platform.getStorage().getMaxTransferRateMbPerSecond();
         List<IcpcpTask> converted = new ArrayList<IcpcpTask>();
         for (Task task : tasks) {
-            double inputSeconds = 0.0;
+            double inputBytes = 0.0;
             for (FileItem input : task.getFileList()) {
                 if (input.isRealInputFile(task.getFileList())) {
-                    inputSeconds += input.getSize() / 1.0e6 / storageRate;
+                    inputBytes += input.getSize();
                 }
             }
+            double inputSeconds = inputBytes / 1.0e6 / storageRate;
             Map<Integer, Double> compute = new LinkedHashMap<Integer, Double>();
             for (CondorVM vm : vms) {
                 if (task.getNumberOfPes() <= vm.getNumberOfPes()) {

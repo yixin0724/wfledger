@@ -70,6 +70,56 @@ class SharedStoragePlannerRuntimeMirrorIntegrationTest {
         mirrorPlannedWindowsAgainstActualRuntime(PlanningAlgorithm.SHARED_STORAGE_PEFT);
     }
 
+    @Test
+    void inputSecondsJustBelowAnIntegerMiDoNotSplitPlanFromRuntime() throws Exception {
+        Path workflow = tempDir.resolve("rounding-edge.dax");
+        StringBuilder xml =
+                new StringBuilder("<adag version=\"3.3\" count=\"1\"><job id=\"t\" name=\"t\" runtime=\"22\">");
+        for (String[] input : new String[][] {
+            {"a", "6000000"}, {"b", "7000000"}, {"c", "8000000"}, {"d", "2000000"}, {"e", "5000000"}, {"f", "2000000"}
+        }) {
+            xml.append("<uses file=\"")
+                    .append(input[0])
+                    .append("\" link=\"input\" size=\"")
+                    .append(input[1])
+                    .append("\"/>");
+        }
+        xml.append("</job></adag>");
+        java.nio.file.Files.write(workflow, xml.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        PlatformProfile.Builder builder = PlatformProfile.builder("rounding-edge");
+        builder.addHost(new PlatformProfile.HostSpec(0, 1, 500.0, 2048, 10_000L, 1_000_000L));
+        builder.addVm(new PlatformProfile.VmSpec(
+                0, 500.0, 1, 512, 1_000L, 10_000L, "Xen", PlatformProfile.CloudletSchedulerMode.SPACE_SHARED));
+        builder.storage(new PlatformProfile.StorageSpec(1_000_000_000_000L, 15.0));
+        SimulationConfig config = SimulationConfig.builder(workflow.toString(), 1)
+                .planningAlgorithm(PlanningAlgorithm.SHARED_STORAGE_HEFT)
+                .schedulingAlgorithm(SchedulingAlgorithm.STATIC)
+                .fileSystem(ReplicaCatalog.FileSystem.SHARED)
+                .dataMovementModel(DataMovementModel.legacyWorkflowsimV1())
+                .runtimeReferenceMips(500.0)
+                .randomSeed(1L)
+                .build();
+
+        SimulationReport report = new SimulationRunner().run(config, builder.build());
+
+        SharedStorageDagPlanTrace.TaskPlan plan =
+                report.getSharedStorageDagPlanTrace().getTaskPlan(1);
+        SimulationReport.TaskOutcome outcome = report.getTasks().get(0);
+        double computeMi = 11000.0;
+        double inputMi = 500.0 * (30.0 / 15.0);
+        assertEquals(
+                inputMi / 500.0,
+                plan.getPlannedComputeStartSeconds() - (0.1 + 0.22),
+                1.0e-9,
+                "30 MB at 15 MB/s is exactly 2 s, i.e. 1000 MI at 500 MIPS");
+        assertEquals(
+                (computeMi + inputMi) / 500.0,
+                outcome.getFinishTime() - outcome.getStartTime() + inputMi / 500.0,
+                1.0e-9);
+        assertEquals(plan.getPlannedComputeStartSeconds(), outcome.getStartTime(), ZERO_TOLERANCE);
+        assertEquals(plan.getPlannedFinishSeconds(), outcome.getFinishTime(), ZERO_TOLERANCE);
+    }
+
     private void mirrorPlannedWindowsAgainstActualRuntime(PlanningAlgorithm algorithm) throws Exception {
         Path workflow = sharedDax();
         PlatformProfile platform = sharedPlatform();

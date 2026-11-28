@@ -332,6 +332,8 @@ public class WorkflowDatacenter extends Datacenter {
                             + "estimator");
         }
         double time = 0.0;
+        double sharedBytes = 0.0;
+        double sharedRate = 0.0;
         for (FileItem file : files) {
             if (!file.isRealInputFile(files)) {
                 continue;
@@ -354,7 +356,8 @@ public class WorkflowDatacenter extends Datacenter {
                         throw new IllegalStateException("Shared storage has no positive transfer rate for "
                                 + "required input file '" + file.getName() + "'");
                     }
-                    time += file.getSize() / (double) Consts.MILLION / maxRate;
+                    sharedBytes += file.getSize();
+                    sharedRate = maxRate;
                     break;
                 case LOCAL:
                     time += localStageInSecondsForFile(file, siteList, job);
@@ -363,6 +366,9 @@ public class WorkflowDatacenter extends Datacenter {
                     throw new IllegalStateException(
                             "Unsupported replica file system " + ReplicaCatalog.getFileSystem());
             }
+        }
+        if (sharedBytes > 0.0) {
+            time += sharedBytes / (double) Consts.MILLION / sharedRate;
         }
         return time;
     }

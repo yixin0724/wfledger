@@ -116,13 +116,14 @@ def critical_path_reference(config, platform, raw_tasks):
         ready_time = stage_secs if not task["parents"] else max(
             finish_times[parent] for parent in task["parents"])
 
-        external_seconds = 0.0
+        external_bytes = 0.0
         for name, kind, size in task["files"]:
             if kind != "input":
                 continue
             if any(n2 == name and k2 == "output" for (n2, k2, _) in task["files"]):
                 continue
-            external_seconds += number(size, "file size") / (1_000_000.0 * number(transfer_rate, "rate"))
+            external_bytes += number(size, "file size")
+        external_seconds = external_bytes / 1_000_000.0 / number(transfer_rate, "rate")
         if not math.isfinite(external_seconds) or external_seconds < 0.0:
             return unavailable("UNAVAILABLE_UNREPRESENTABLE_EXECUTION_COST")
         best = None

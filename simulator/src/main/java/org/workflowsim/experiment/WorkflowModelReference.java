@@ -209,13 +209,13 @@ final class WorkflowModelReference {
     }
 
     private static double transferSeconds(Task task, double transferRateMbPerSecond) {
-        double result = 0.0;
+        double bytes = 0.0;
         for (FileItem file : task.getFileList()) {
             if (file.isRealInputFile(task.getFileList())) {
-                result += file.getSize() / (double) Consts.MILLION / transferRateMbPerSecond;
+                bytes += file.getSize();
             }
         }
-        return result;
+        return bytes / (double) Consts.MILLION / transferRateMbPerSecond;
     }
 
     private static boolean supportsControlledSharedStorage(SimulationConfig config, PlatformProfile platform) {

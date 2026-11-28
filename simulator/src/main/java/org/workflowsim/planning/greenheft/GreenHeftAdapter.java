@@ -42,12 +42,13 @@ public final class GreenHeftAdapter {
         }
         List<GreenHeftTask> converted = new ArrayList<GreenHeftTask>();
         for (Task task : tasks) {
-            double inputSeconds = 0.0;
+            double inputBytes = 0.0;
             for (FileItem file : task.getFileList()) {
                 if (file.isRealInputFile(task.getFileList())) {
-                    inputSeconds += file.getSize() / 1.0e6 / storageRateMbPerSecond;
+                    inputBytes += file.getSize();
                 }
             }
+            double inputSeconds = inputBytes / 1.0e6 / storageRateMbPerSecond;
             Map<Integer, Double> compute = new LinkedHashMap<Integer, Double>();
             Map<Integer, Double> energy = new LinkedHashMap<Integer, Double>();
             for (CondorVM vm : vms) {

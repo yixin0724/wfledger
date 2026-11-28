@@ -173,13 +173,13 @@ final class SharedStorageDagPlanner {
     }
 
     private double taskTransferSeconds(Task task) {
-        double seconds = 0.0;
+        double bytes = 0.0;
         for (FileItem file : task.getFileList()) {
             if (file.isRealInputFile(task.getFileList())) {
-                seconds += file.getSize() / (double) Consts.MILLION / context.getSharedStorageTransferRateMbPerSecond();
+                bytes += file.getSize();
             }
         }
-        return seconds;
+        return bytes / (double) Consts.MILLION / context.getSharedStorageTransferRateMbPerSecond();
     }
 
     private void scheduleHeft(List<Task> tasks, List<CondorVM> vms, double stageInFinish) {
