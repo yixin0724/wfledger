@@ -111,6 +111,17 @@ class PlanningCostMatrixRegressionTest {
     }
 
     @Test
+    void roundingToWholeMiCanReverseTheMatrixPreference() {
+        Task task = projectedTask(1, 100L, 1.24, 1.06);
+        StaticMetPlanningAlgorithm planner = new StaticMetPlanningAlgorithm();
+        planner.setTaskList(Collections.singletonList(task));
+        planner.setVmList(vms(2.0, 1, 10.0, 1));
+        planner.run();
+
+        assertEquals(3, task.getVmId(), "VM3: round(2*1.24)=2 MI = 1.0 s beats VM8: round(10*1.06)=11 MI = 1.1 s");
+    }
+
+    @Test
     void psoFitnessUsesRoundedEffectiveSecondsNotUnquantizedMatrixSeconds() {
         List<Task> tasks = Collections.singletonList(projectedTask(1, 100L, 1.24, 2.0));
 

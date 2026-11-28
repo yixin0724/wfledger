@@ -2,7 +2,6 @@ package org.workflowsim.planning;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.List;
@@ -35,8 +34,10 @@ class SharedStorageEtfPlanningAlgorithmTest {
         SharedStorageDagPlanTrace trace = planner.getLastPlanTrace();
         assertEquals("ETF", trace.getStrategy());
 
-        assertTrue(trace.getTaskPlan(2).getUpwardRankSeconds()
-                > trace.getTaskPlan(3).getUpwardRankSeconds());
+        assertEquals(9.0, trace.getTaskPlan(1).getUpwardRankSeconds(), 1.0e-12);
+        assertEquals(8.25, trace.getTaskPlan(2).getUpwardRankSeconds(), 1.0e-12);
+        assertEquals(0.75, trace.getTaskPlan(3).getUpwardRankSeconds(), 1.0e-12);
+        assertEquals(7.5, trace.getTaskPlan(4).getUpwardRankSeconds(), 1.0e-12);
         assertEquals(0.21, trace.getTaskPlan(1).getEtfEarliestStartAtSelection(), 1.0e-12);
         assertEquals(0.21, trace.getTaskPlan(3).getEtfEarliestStartAtSelection(), 1.0e-12);
         assertEquals(1.21, trace.getTaskPlan(2).getEtfEarliestStartAtSelection(), 1.0e-12);

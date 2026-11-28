@@ -67,6 +67,25 @@ class LocalHeftPlanningAlgorithmPaperTableTest {
     }
 
     @Test
+    void fullScheduleReproducesTopcuogluFigureFour() {
+        Fixture fixture = paperFixture();
+
+        fixture.planner.run();
+
+        double[][] expected = {
+            {2, 0, 9}, {0, 27, 40}, {2, 9, 28}, {1, 18, 26}, {2, 28, 38},
+            {1, 26, 42}, {2, 38, 49}, {0, 57, 62}, {1, 56, 68}, {1, 73, 80}
+        };
+        for (int i = 0; i < expected.length; i++) {
+            Task task = fixture.tasks[i];
+            String name = "n" + (i + 1);
+            assertEquals((int) expected[i][0], task.getVmId(), name + " processor");
+            assertEquals(BOOTSTRAP + expected[i][1], task.getStaticScheduleStartTime(), EPSILON, name + " start");
+            assertEquals(BOOTSTRAP + expected[i][2], fixture.planner.plannedFinishOf(task), EPSILON, name + " finish");
+        }
+    }
+
+    @Test
     void plannedIntervalsNeverOverlapPerProcessorAndHonourCommunication() {
         Fixture fixture = paperFixture();
 

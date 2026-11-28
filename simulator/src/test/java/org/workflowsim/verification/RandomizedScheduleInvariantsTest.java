@@ -75,6 +75,7 @@ class RandomizedScheduleInvariantsTest {
                 String context = planner + " case " + index + " seed " + seed;
                 assertTrue(report.isWorkflowCompletedSuccessfully(), context);
                 ScheduleInvariants.assertValid(report, context);
+                assertPlanMirrorsRuntime(report, planner, context);
                 runs[0]++;
                 tasks[0] += report.getTasks().size();
                 assertTrue(
@@ -169,6 +170,23 @@ class RandomizedScheduleInvariantsTest {
                 String context = planner + " case " + index + " seed " + seed;
                 assertTrue(doubled <= base + 1.0e-6, context + ": doubling every speed made the run slower");
             }
+        }
+    }
+
+    private static void assertPlanMirrorsRuntime(SimulationReport report, PlanningAlgorithm planner, String context) {
+        if (planner == PlanningAlgorithm.GREEN_HEFT || planner == PlanningAlgorithm.MO_HEFT) {
+            return;
+        }
+        org.workflowsim.planning.SharedStorageDagPlanTrace trace = report.getSharedStorageDagPlanTrace();
+        assertTrue(trace != null, context + ": SHARED planner left no plan trace");
+        double tick = report.getConfig().getCloudSimMinEventIntervalSeconds();
+        double bound = (tick + tick / 10.0) * report.getTasks().size();
+        for (SimulationReport.TaskOutcome outcome : report.getTasks()) {
+            org.workflowsim.planning.SharedStorageDagPlanTrace.TaskPlan plan = trace.getTaskPlan(outcome.getTaskId());
+            String task = context + " task " + outcome.getTaskId();
+            assertEquals(plan.getVmId(), outcome.getVmId(), task + " VM");
+            assertEquals(plan.getPlannedComputeStartSeconds(), outcome.getStartTime(), bound, task + " start");
+            assertEquals(plan.getPlannedFinishSeconds(), outcome.getFinishTime(), bound, task + " finish");
         }
     }
 
