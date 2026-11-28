@@ -2,9 +2,11 @@ package org.workflowsim.planning.greenheft;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
 import org.cloudbus.cloudsim.CloudletSchedulerSpaceShared;
 import org.junit.jupiter.api.Test;
@@ -96,6 +98,84 @@ class GreenHeftAdapterTest {
         assertEquals(0.21, problem.getRootReleaseSeconds(), 1.0e-12);
         assertEquals(0.21, schedule.getTaskPlan(1).getStartSeconds(), 1.0e-12);
         assertEquals(1.36, schedule.getMakespanSeconds(), 1.0e-12);
+    }
+
+    @Test
+    void rootReleaseUsesTheLowestVmIdWhateverTheDeclarationOrder() {
+        Task task = new Task(1, 100L);
+        CondorVM slow = vm(8, 1, 1.0);
+        CondorVM fast = vm(3, 1, 2.0);
+        PlatformProfile platform = PlatformProfile.builder("green-bootstrap")
+                .addHost(new PlatformProfile.HostSpec(0, 1, 2.0, 4096, 10000L, 100000L))
+                .addHost(new PlatformProfile.HostSpec(1, 1, 1.0, 4096, 10000L, 100000L))
+                .addVm(powered(3, 2.0, 1))
+                .addVm(powered(8, 1.0, 1))
+                .build();
+
+        GreenHeftProblem problem = GreenHeftAdapter.toProblem(
+                Collections.singletonList(task), Arrays.asList(slow, fast), platform, 20.0, 0.1);
+
+        assertEquals(55.1, problem.getRootReleaseSeconds(), 1.0e-9);
+    }
+
+    @Test
+    void rejectsMissingInputsInvalidRatesUnpoweredOrUnmappableVms() {
+        Task task = new Task(1, 100L);
+        List<Task> tasks = Collections.singletonList(task);
+        List<CondorVM> vms = Collections.singletonList(vm(0, 1, 1000.0));
+        PlatformProfile platform = PlatformProfile.builder("green-validation")
+                .addHost(new PlatformProfile.HostSpec(0, 1, 1000.0, 4096, 10000L, 100000L))
+                .addVm(powered(0, 1000.0, 1))
+                .build();
+
+        assertThrows(IllegalArgumentException.class, () -> GreenHeftAdapter.toProblem(null, vms, platform, 20.0, 0.1));
+        assertThrows(
+                IllegalArgumentException.class, () -> GreenHeftAdapter.toProblem(tasks, null, platform, 20.0, 0.1));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> GreenHeftAdapter.toProblem(tasks, Collections.<CondorVM>emptyList(), platform, 20.0, 0.1));
+        assertThrows(IllegalArgumentException.class, () -> GreenHeftAdapter.toProblem(tasks, vms, null, 20.0, 0.1));
+        assertThrows(IllegalArgumentException.class, () -> GreenHeftAdapter.toProblem(tasks, vms, platform, 0.0, 0.1));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> GreenHeftAdapter.toProblem(tasks, vms, platform, Double.POSITIVE_INFINITY, 0.1));
+        assertThrows(IllegalArgumentException.class, () -> GreenHeftAdapter.toProblem(tasks, vms, platform, 20.0, 0.0));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> GreenHeftAdapter.toProblem(tasks, vms, platform, 20.0, Double.POSITIVE_INFINITY));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> GreenHeftAdapter.toProblem(
+                        tasks, Collections.singletonList(vm(5, 1, 1000.0)), platform, 20.0, 0.1));
+        Task twoPe = new Task(2, 100L);
+        twoPe.setNumberOfPes(2);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> GreenHeftAdapter.toProblem(Collections.singletonList(twoPe), vms, platform, 20.0, 0.1));
+        PlatformProfile unpowered = PlatformProfile.builder("green-unpowered")
+                .addHost(new PlatformProfile.HostSpec(0, 1, 1000.0, 4096, 10000L, 100000L))
+                .addVm(new PlatformProfile.VmSpec(
+                        0, 1000.0, 1, 4096, 10000L, 1000L, "Xen", PlatformProfile.CloudletSchedulerMode.SPACE_SHARED))
+                .build();
+        assertThrows(
+                IllegalArgumentException.class, () -> GreenHeftAdapter.toProblem(tasks, vms, unpowered, 20.0, 0.1));
+    }
+
+    private static PlatformProfile.VmSpec powered(int id, double mips, int pes) {
+        return new PlatformProfile.VmSpec(
+                id,
+                mips,
+                pes,
+                4096,
+                10000L,
+                1000L,
+                "Xen",
+                PlatformProfile.CloudletSchedulerMode.SPACE_SHARED,
+                null,
+                10.0,
+                50.0,
+                null,
+                Collections.emptyList());
     }
 
     private static CondorVM vm(int id, int pes, double mips) {

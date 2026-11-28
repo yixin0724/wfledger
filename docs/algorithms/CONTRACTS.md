@@ -245,7 +245,8 @@ as full-load watts times the envelope seconds (the runtime charges the dynamic p
 envelope). The [energy planner mirror test](<../../simulator/src/test/java/org/workflowsim/planning/EnergyPlannerRuntimeMirrorIntegrationTest.java>)
 checks that GreenHEFT and the MOHEFT balanced schedule reproduce runtime VM bindings, compute starts
 (exact) and envelope finishes (within floating-point reassociation, 1e-9 s).
-Missing power, multiple frequency tiers, or a task-cost matrix fails explicitly. The implementation
+Missing power, multiple frequency tiers, or a task-cost matrix fails explicitly, and so does a
+negative or non-finite edge communication time (it would let a child start before its parent finishes). The implementation
 is not the paper's empirical neural-network model or the MOHEFT Pareto optimizer.
 `GreenHeftPlannerTest` distinguishes energy-first selection and gap insertion;
 `GreenHeftAdapterTest` verifies PE compatibility and multi-PE duration.

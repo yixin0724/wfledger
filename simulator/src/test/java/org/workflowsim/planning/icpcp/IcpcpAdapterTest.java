@@ -100,6 +100,70 @@ class IcpcpAdapterTest {
                 .schedule());
     }
 
+    @Test
+    void bootstrapUsesTheLowestVmIdWhateverTheDeclarationOrder() {
+        Task task = task(1, 100L, 1);
+        List<CondorVM> vms = Arrays.asList(vm(8, 1.0, 1, 100L), vm(3, 2.0, 1, 100L));
+
+        IcpcpProblem problem = IcpcpAdapter.toProblem(Collections.singletonList(task), vms, platform(vms, 20), 500.0);
+
+        assertEquals(55.1, problem.getWorkflowStartSeconds(), 1.0e-9);
+    }
+
+    @Test
+    void vmSpecificCostOverridesThePlatformDefaultRate() {
+        List<CondorVM> vms = Arrays.asList(vm(3, 1000.0, 1, 100L), vm(8, 1000.0, 1, 100L));
+        PlatformProfile.Builder builder = PlatformProfile.builder("icpcp-cost-test")
+                .storage(new PlatformProfile.StorageSpec(1_000_000L, 20))
+                .costs(new PlatformProfile.CostSpec(5.0, 0.0, 0.0, 0.0));
+        for (int index = 0; index < vms.size(); index++) {
+            CondorVM vm = vms.get(index);
+            builder.addHost(new PlatformProfile.HostSpec(index, 1, 1000.0, 2048, 10_000L, 1_000_000L))
+                    .addVm(new PlatformProfile.VmSpec(
+                            vm.getId(),
+                            1000.0,
+                            1,
+                            512,
+                            100L,
+                            10_000L,
+                            "Xen",
+                            PlatformProfile.CloudletSchedulerMode.SPACE_SHARED,
+                            vm.getId() == 8 ? new PlatformProfile.CostSpec(0.5, 0.0, 0.0, 0.0) : null))
+                    .pinVmToHost(vm.getId(), index);
+        }
+
+        IcpcpProblem problem =
+                IcpcpAdapter.toProblem(Collections.singletonList(task(1, 1000L, 1)), vms, builder.build(), 100.0);
+
+        assertEquals(5.0, problem.getVmCostPerSecond(3), 0.0);
+        assertEquals(0.5, problem.getVmCostPerSecond(8), 0.0);
+    }
+
+    @Test
+    void rejectsMissingInputsNonPositiveOrNonFiniteBoundsAndUnmappableTasks() {
+        List<CondorVM> vms = Collections.singletonList(vm(3, 1000.0, 1, 100L));
+        List<Task> tasks = Collections.singletonList(task(1, 1000L, 1));
+        PlatformProfile platform = platform(vms, 20);
+
+        assertThrows(IllegalArgumentException.class, () -> IcpcpAdapter.toProblem(null, vms, platform, 10.0));
+        assertThrows(IllegalArgumentException.class, () -> IcpcpAdapter.toProblem(tasks, null, platform, 10.0));
+        assertThrows(IllegalArgumentException.class, () -> IcpcpAdapter.toProblem(tasks, vms, null, 10.0));
+        assertThrows(IllegalArgumentException.class, () -> IcpcpAdapter.toProblem(tasks, vms, platform, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> IcpcpAdapter.toProblem(tasks, vms, platform, 10.0, 0.0));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> IcpcpAdapter.toProblem(tasks, vms, platform, 10.0, Double.POSITIVE_INFINITY));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> IcpcpAdapter.toProblem(tasks, Collections.<CondorVM>emptyList(), platform, 10.0));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> IcpcpAdapter.toProblem(Collections.singletonList(task(1, 1000L, 2)), vms, platform, 10.0));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> IcpcpAdapter.toProblem(tasks, Collections.singletonList(vm(4, 1000.0, 1, 100L)), platform, 10.0));
+    }
+
     private static Task task(int id, long length, int pes) {
         Task task = new Task(id, length);
         task.setNumberOfPes(pes);

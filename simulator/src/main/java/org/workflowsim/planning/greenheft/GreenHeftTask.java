@@ -37,6 +37,11 @@ public final class GreenHeftTask {
                         "GreenHEFT requires positive compute and non-negative energy per VM");
             }
         }
+        for (Double seconds : communicationSecondsByChild.values()) {
+            if (seconds == null || seconds < 0.0 || !Double.isFinite(seconds)) {
+                throw new IllegalArgumentException("GreenHEFT communication times must be finite and non-negative");
+            }
+        }
         this.taskId = taskId;
         this.computeSecondsByVm = Collections.unmodifiableMap(computeSecondsByVm);
         this.energyJoulesByVm = Collections.unmodifiableMap(energyJoulesByVm);
