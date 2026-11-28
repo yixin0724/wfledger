@@ -156,6 +156,57 @@ class RandomizedScheduleInvariantsTest {
     }
 
     @Test
+    void failuresWithRetryOrCheckpointRecoveryKeepSchedulesValid() throws Exception {
+        Random cases = new Random(5L);
+        int failed = 0;
+        for (int index = 0; index < CASES; index++) {
+            long seed = cases.nextLong();
+            RandomCase dag = RandomCase.generate(seed);
+            Path workflow = dag.write(directory.resolve("failure-" + index + ".dax"));
+            java.util.Map<Integer, org.workflowsim.utils.DistributionSpec[]> specs =
+                    new java.util.HashMap<Integer, org.workflowsim.utils.DistributionSpec[]>();
+            for (int vm = 0; vm < dag.vmCount; vm++) {
+                specs.put(vm, new org.workflowsim.utils.DistributionSpec[] {
+                    org.workflowsim.utils.DistributionSpec.of(
+                            org.workflowsim.utils.DistributionGenerator.DistributionFamily.WEIBULL, 8.0, 0.78)
+                });
+            }
+            boolean crch = index % 2 == 0;
+            org.workflowsim.failure.FailureModelConfig failure = org.workflowsim.failure.FailureModelConfig.builder()
+                    .clusteringAlgorithm(
+                            crch
+                                    ? org.workflowsim.failure.FailureParameters.FTCluteringAlgorithm.FTCLUSTERING_CRCH
+                                    : org.workflowsim.failure.FailureParameters.FTCluteringAlgorithm.FTCLUSTERING_NOOP)
+                    .monitorMode(
+                            crch
+                                    ? org.workflowsim.failure.FailureParameters.FTCMonitor.MONITOR_ALL
+                                    : org.workflowsim.failure.FailureParameters.FTCMonitor.MONITOR_NONE)
+                    .generatorMode(org.workflowsim.failure.FailureParameters.FTCFailure.FAILURE_VM)
+                    .distributionFamily(org.workflowsim.utils.DistributionGenerator.DistributionFamily.WEIBULL)
+                    .generatorSpecsByVmId(specs)
+                    .maxTotalRetryJobs(500)
+                    .build();
+            SimulationConfig.Builder builder = SimulationConfig.builder(workflow.toString(), dag.vmCount)
+                    .schedulingAlgorithm(crch ? SchedulingAlgorithm.CRCH : SchedulingAlgorithm.FCFS)
+                    .fileSystem(ReplicaCatalog.FileSystem.SHARED)
+                    .dataMovementModel(DataMovementModel.legacyWorkflowsimV1())
+                    .failureModel(failure)
+                    .runtimeReferenceMips(1000.0)
+                    .cloudSimMinEventIntervalSeconds(0.001)
+                    .randomSeed(seed);
+            if (crch) {
+                builder.crchConfig(new org.workflowsim.utils.CrchConfig(1.0, 0.1));
+            }
+            SimulationReport report = new SimulationRunner().run(builder.build(), dag.platform(true));
+            String context = (crch ? "CRCH" : "NOOP") + " case " + index + " seed " + seed;
+            assertTrue(report.isWorkflowCompletedSuccessfully(), context);
+            ScheduleInvariants.assertValid(report, context);
+            failed += report.getFailedJobs();
+        }
+        assertTrue(failed > CASES, "failures must actually occur, got " + failed);
+    }
+
+    @Test
     void scalingEveryVmSpeedAndBandwidthScalesComputeAndTransferTime() throws Exception {
         Random cases = new Random(4L);
         for (int index = 0; index < CASES / 2; index++) {
