@@ -73,6 +73,33 @@ class StatisticsDifferentialTest {
         }
     }
 
+    @Test
+    void studentTMeanIntervalUsesNMinusOneDegreesOfFreedom() {
+        ExperimentCampaignSummary.MetricSummary summary = ExperimentCampaignSummary.MetricSummary.from(
+                Arrays.asList(1.0, 2.0, 3.0), RandomizationDesign.INDEPENDENT_REPLICATIONS);
+
+        assertEquals(-0.48413771175033027, summary.getMeanConfidenceInterval().getLower(), 1.0e-9);
+        assertEquals(4.48413771175033, summary.getMeanConfidenceInterval().getUpper(), 1.0e-9);
+    }
+
+    @Test
+    void wilsonIntervalMatchesTheScoreFormula() {
+        ExperimentCampaignSummary.ProportionConfidenceInterval interval =
+                ExperimentCampaignSummary.ProportionConfidenceInterval.forWilson(
+                        2, 3, RandomizationDesign.INDEPENDENT_REPLICATIONS);
+
+        assertEquals(0.20765960080204782, interval.getLower(), 1.0e-12);
+        assertEquals(0.9385080552796038, interval.getUpper(), 1.0e-12);
+    }
+
+    @Test
+    void tiedMidRangeWilcoxonMatchesHandEnumeration() {
+        PairedWilcoxonSignificance result = PairedWilcoxonSignificance.evaluate(
+                Arrays.asList(10.0, 10.0, 10.0, 10.0, 10.0, 10.0), Arrays.asList(11.0, 11.0, 8.0, 13.0, 13.0, 13.0));
+
+        assertEquals(10.0 / 64.0, result.getPValue(), 1.0e-15);
+    }
+
     private static Double bruteForceTwoSided(List<Double> baseline, List<Double> candidate) {
         List<Double> nonzero = new ArrayList<Double>();
         for (int index = 0; index < baseline.size(); index++) {
