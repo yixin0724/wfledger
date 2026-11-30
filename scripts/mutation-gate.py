@@ -623,11 +623,12 @@ class AnchorError(ValueError):
 
 def parse_test_stats(output):
 
-    match = TEST_STATS.search(output)
-    if not match:
+    matches = TEST_STATS.findall(output)
+    if not matches:
         return None
-    runs = int(match.group(1))
-    failures = int(match.group(2)) + int(match.group(3))
+    last = matches[-1]
+    runs = int(last[0])
+    failures = int(last[1]) + int(last[2])
     return runs, failures
 
 def classify_stage(exit_code, failures):

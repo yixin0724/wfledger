@@ -66,6 +66,16 @@ class ClassificationTests(unittest.TestCase):
         output = "[INFO] Tests run: 12, Failures: 2, Errors: 1, Skipped: 0"
         self.assertEqual(GATE.parse_test_stats(output), (12, 3))
 
+    def test_surefire_stats_parser_reads_the_module_total_not_the_first_class(self):
+        output = "\n".join([
+            "[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.1 s -- in a.FirstTest",
+            "[ERROR] Tests run: 4, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 0.2 s <<< FAILURE! -- in a.SecondTest",
+            "[INFO] Results:",
+            "[ERROR] Tests run: 7, Failures: 2, Errors: 0, Skipped: 0",
+            "[INFO] BUILD FAILURE",
+        ])
+        self.assertEqual(GATE.parse_test_stats(output), (7, 2))
+
     def test_surefire_stats_parser_returns_none_without_summary(self):
         self.assertIsNone(GATE.parse_test_stats("BUILD FAILURE (no summary)"))
 
