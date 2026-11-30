@@ -236,6 +236,26 @@ jobs:
       - name: Run the registered-mutant zero-survival gate (experiments)
         run: PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/mutation-gate.py --module experiments --output output/mutation-gate/mutation-gate-experiments-ci.json
 
+      - name: Publish non-killed mutants as annotations
+        if: failure()
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          lines = []
+          for report in sorted(Path('output/mutation-gate').glob('*.json')):
+              data = json.loads(report.read_text(encoding='utf-8'))
+              for result in data['results']:
+                  if result['status'] != 'KILLED':
+                      text = '%s %s at %s: %s (tests %s)' % (
+                          result['id'], result['status'], result['stage'],
+                          result['name'], result.get('testStats'))
+                      print('::error title=%s::%s' % (report.name, text))
+                      lines.append('- `%s` %s' % (report.name, text))
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+              summary.write('## Non-killed mutants\n\n' + ('\n'.join(lines) or 'none') + '\n')
+          PY
+
       - name: Preserve mutation-gate evidence
         if: always()
         uses: actions/upload-artifact@v4
