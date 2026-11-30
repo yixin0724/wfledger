@@ -1,6 +1,7 @@
 package org.cloudbus.cloudsim.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -12,6 +13,22 @@ import org.workflowsim.utils.SimulationConfig;
 import org.workflowsim.utils.SimulationSession;
 
 class CloudSimKernelReferenceTest {
+
+    @Test
+    void everyQueuedSameTimeEventCanBeRemoved() {
+        FutureQueue queue = new FutureQueue();
+        SimEvent first = new SimEvent(SimEvent.SEND, 5.0, 0, 1, 1, null);
+        SimEvent second = new SimEvent(SimEvent.SEND, 5.0, 0, 1, 2, null);
+        SimEvent third = new SimEvent(SimEvent.SEND, 5.0, 0, 1, 3, null);
+        queue.addEvent(first);
+        queue.addEvent(second);
+        queue.addEvent(third);
+
+        assertTrue(queue.remove(first));
+        assertTrue(queue.remove(third));
+        assertTrue(queue.remove(second));
+        assertEquals(0, queue.size());
+    }
 
     @Test
     void sameTimeEventsUseInsertionSerialAndShortSendsRemainQueued() throws Exception {
